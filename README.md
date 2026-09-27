@@ -1,0 +1,22 @@
+# Age of War – prototype
+
+Minimal 2-player network prototype for T120B516 (Java 17, Swing, WebSockets, JSON).
+
+## Open in IntelliJ IDEA
+File → Open → select this folder (it is a Maven project; IntelliJ downloads the libraries).
+
+## Run
+1. Run configuration **Server** (starts on port 8887, map from `maps/default.json`).
+2. Run configuration **Client** twice (two windows). Accept `localhost:8887`,
+   or type the IP the server prints to play from another computer on the LAN.
+3. Buy soldiers with the buttons at the bottom.
+
+## Structure
+| Package | Contents |
+|---|---|
+| `lt.ktu.ageofwar.common` | Shared between client and server: message/DTO classes, `Team`, `SoldierType` balance table |
+| `lt.ktu.ageofwar.server` | All game rules (`Game`), map loading, WebSocket server |
+| `lt.ktu.ageofwar.client` | Swing window, drawing, WebSocket client (only renders + sends commands) |
+
+## Not in the prototype yet
+Towers (R21–R25), upgrades, nicer graphics – to be added together with the design patterns.

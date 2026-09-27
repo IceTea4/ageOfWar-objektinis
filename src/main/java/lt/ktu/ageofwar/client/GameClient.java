@@ -1,0 +1,57 @@
+package lt.ktu.ageofwar.client;
+
+import lt.ktu.ageofwar.common.ClientCommand;
+import lt.ktu.ageofwar.common.Json;
+import lt.ktu.ageofwar.common.ServerMessage;
+import lt.ktu.ageofwar.common.SoldierType;
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+
+import java.net.URI;
+
+public class GameClient extends WebSocketClient {
+    private final ClientModel model;
+
+    public GameClient(URI serverUri, ClientModel model) {
+        super(serverUri);
+        this.model = model;
+    }
+
+    @Override
+    public void onOpen(ServerHandshake handshake) {
+        System.out.println("Connected to " + getURI());
+    }
+
+    @Override
+    public void onMessage(String json) {
+        ServerMessage message = Json.GSON.fromJson(json, ServerMessage.class);
+        switch (message.type) {
+            case ServerMessage.WELCOME -> {
+                model.myTeam = message.yourTeam;
+                model.map = message.map;
+            }
+            case ServerMessage.STATE -> model.state = message.state;
+            case ServerMessage.INFO -> model.info = message.text;
+            default -> System.out.println("Unknown message: " + json);
+        }
+    }
+
+    @Override
+    public void onClose(int code, String reason, boolean remote) {
+        if (model.info == null) {
+            model.info = "Disconnected from server";
+        }
+    }
+
+    @Override
+    public void onError(Exception ex) {
+        ex.printStackTrace();
+    }
+
+    /** Only asks the server; the soldier appears once the server's next state arrives (R37). */
+    public void buySoldier(SoldierType type) {
+        if (isOpen()) {
+            send(Json.GSON.toJson(ClientCommand.buySoldier(type)));
+        }
+    }
+}

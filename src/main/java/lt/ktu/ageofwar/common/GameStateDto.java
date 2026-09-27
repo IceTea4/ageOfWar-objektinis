@@ -1,0 +1,16 @@
+package lt.ktu.ageofwar.common;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Snapshot of the whole game, sent by the server every tick. */
+public class GameStateDto {
+    public GamePhase phase;
+    /** "BLUE", "RED", "DRAW" or null while the game is not decided. */
+    public String winner;
+    public int blueGold;
+    public int redGold;
+    public int blueCastleHp;
+    public int redCastleHp;
+    public List<SoldierDto> soldiers = new ArrayList<>();
+}
