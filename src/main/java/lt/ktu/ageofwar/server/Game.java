@@ -27,6 +27,7 @@ public class Game {
     private final Map<Team, Player> players = new EnumMap<>(Team.class);
     private final Map<Team, Castle> castles = new EnumMap<>(Team.class);
     private final List<Soldier> soldiers = new ArrayList<>();
+    private final List<GameListener> listeners = new ArrayList<>();
     private GamePhase phase;
     private String winner;
     private int nextSoldierId;
@@ -86,6 +87,10 @@ public class Game {
         updateSoldiers(dt);
         soldiers.removeIf(s -> !s.isAlive());
         checkGameOver();
+    }
+
+    public synchronized void addListener(GameListener listener) {
+        listeners.add(listener);
     }
 
     private void updateSoldiers(double dt) {
@@ -198,5 +203,20 @@ public class Game {
             dto.soldiers.add(sd);
         }
         return dto;
+    }
+    private void notifyCastleDamage(Team team, int damage) {
+        for (GameListener listener : listeners) {
+            listener.onCastleDamaged(team, damage);
+        }
+    }
+    private void notifySoldierKilled(Team killerTeam, SoldierType dyingSoldierType) {
+        for (GameListener listener : listeners) {
+            listener.onSoldierKilled(killerTeam, dyingSoldierType);
+        }
+    }
+    private void notifyGameOver(String winner) {
+        for (GameListener listener : listeners) {
+            listener.onGameOver(winner);
+        }
     }
 }
