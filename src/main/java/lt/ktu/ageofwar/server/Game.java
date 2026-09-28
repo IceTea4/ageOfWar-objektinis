@@ -204,9 +204,9 @@ public class Game {
         }
         return dto;
     }
-    private void notifyCastleDamage(Team team, int damage) {
+    private void notifyCastleDamage(Team team, int newHp) {
         for (GameListener listener : listeners) {
-            listener.onCastleDamaged(team, damage);
+            listener.onCastleDamaged(team, newHp);
         }
     }
     private void notifySoldierKilled(Team killerTeam, SoldierType dyingSoldierType) {
