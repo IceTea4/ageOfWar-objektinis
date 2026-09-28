@@ -1,12 +1,12 @@
-﻿package lt.ktu.ageofwar.server;
+package lt.ktu.ageofwar.server;
 
 import lt.ktu.ageofwar.common.SoldierType;
 import lt.ktu.ageofwar.common.Team;
 
 public class ConsoleLogListener implements GameListener {
     @Override
-    public void onCastleDamaged(Team team, int damage) {
-        System.out.println(team + " castle took " + damage + " damage");
+    public void onCastleDamaged(Team team, int newHp) {
+        System.out.println(team + " castle HP: " + newHp);
     }
 
     @Override
