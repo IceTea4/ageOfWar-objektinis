@@ -23,14 +23,14 @@ public class GameServer extends WebSocketServer {
     public static final int TICKS_PER_SECOND = 20;
 
     private final MapDto map;
-    private final Game game;
+    private final GameFacade game;
     private final Map<WebSocket, Team> players = new ConcurrentHashMap<>();
     private final ScheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
 
     public GameServer(int port, MapDto map) {
         super(new InetSocketAddress(port));
         this.map = map;
-        this.game = new Game(new GamePath(map.path));
+        this.game = new GameFacade(new GamePath(map.path));
     }
 
     @Override
@@ -81,9 +81,7 @@ public class GameServer extends WebSocketServer {
         }
         try {
             ClientCommand command = Json.GSON.fromJson(message, ClientCommand.class);
-            if (command != null && ClientCommand.BUY_SOLDIER.equals(command.type)) {
-                game.buySoldier(team, command.soldierType);
-            }
+            game.handleCommand(team, command);
         } catch (JsonSyntaxException e) {
             // R38: malformed commands are ignored
         }
