@@ -10,6 +10,8 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 2. Run configuration **Client** twice (two windows). Accept `localhost:8887`,
    or type the IP the server prints to play from another computer on the LAN.
 3. Buy soldiers with the buttons at the bottom.
+4. Towers: click a tower button, then click next to the road on your half of the map
+   (right click cancels). Click your tower to select it, then change its targeting or sell it.
 
 ## Structure
 | Package | Contents |
@@ -18,5 +20,14 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | `lt.ktu.ageofwar.server` | All game rules (`Game`), map loading, WebSocket server |
 | `lt.ktu.ageofwar.client` | Swing window, drawing, WebSocket client (only renders + sends commands) |
 
+## Design patterns
+| Pattern | Classes | Demo `main()` |
+|---|---|---|
+| Facade | `GameFacade` | – |
+| Observer | `GameListener`, `ConsoleLogListener`, `StatsListener` | – |
+| Singleton (thread safe) | `GameLogger` | `demo.SingletonDemo` |
+| Factory | `SoldierFactory` → `Infantry`, `Archer`, `Knight` | `demo.FactoryDemo` |
+| Strategy | `TargetingStrategy` → `Nearest/Weakest/Strongest/FirstTargetStrategy`, context `Tower` | `demo.StrategyDemo` |
+
 ## Not in the prototype yet
-Towers (R21–R25), upgrades, nicer graphics – to be added together with the design patterns.
+Tower upgrades, nicer graphics.

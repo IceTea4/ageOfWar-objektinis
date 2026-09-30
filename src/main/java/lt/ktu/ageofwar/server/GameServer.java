@@ -53,11 +53,11 @@ public class GameServer extends WebSocketServer {
         Team team = players.containsValue(Team.BLUE) ? Team.RED : Team.BLUE;
         players.put(conn, team);
         conn.send(Json.GSON.toJson(ServerMessage.welcome(team, map)));
-        System.out.println(team + " joined from " + conn.getRemoteSocketAddress());
+        GameLogger.getInstance().log(team + " joined from " + conn.getRemoteSocketAddress());
 
         if (players.size() == 2) { // R3
             game.start();
-            System.out.println("Both players connected - game started");
+            GameLogger.getInstance().log("Both players connected - game started");
         }
     }
 
@@ -67,7 +67,7 @@ public class GameServer extends WebSocketServer {
         if (team == null) {
             return;
         }
-        System.out.println(team + " left");
+        GameLogger.getInstance().log(team + " left");
         if (game.getPhase() == GamePhase.RUNNING) { // R4
             game.abort();
             broadcast(Json.GSON.toJson(ServerMessage.info("Opponent disconnected - game over")), players.keySet());

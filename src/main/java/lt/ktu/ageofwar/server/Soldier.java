@@ -3,7 +3,8 @@ package lt.ktu.ageofwar.server;
 import lt.ktu.ageofwar.common.SoldierType;
 import lt.ktu.ageofwar.common.Team;
 
-public class Soldier {
+/** Product of {@link SoldierFactory}. Concrete kinds: {@link Infantry}, {@link Archer}, {@link Knight}. */
+public abstract class Soldier {
     private final int id;
     private final Team team;
     private final SoldierType type;
@@ -11,8 +12,11 @@ public class Soldier {
     /** Distance walked from the soldier's own castle along the road. */
     private double progress;
     private double attackTimer;
+    /** Map position, recalculated from {@link #progress} every tick (R29). */
+    private double x;
+    private double y;
 
-    public Soldier(int id, Team team, SoldierType type) {
+    protected Soldier(int id, Team team, SoldierType type) {
         this.id = id;
         this.team = team;
         this.type = type;
@@ -43,6 +47,19 @@ public class Soldier {
         this.progress = progress;
     }
 
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public void setPosition(double x, double y) {
+        this.x = x;
+        this.y = y;
+    }
+
     /** True if this soldier walks in front of {@code other} (both on the same team). */
     public boolean isAheadOf(Soldier other) {
         return progress > other.progress || (progress == other.progress && id < other.id);
@@ -67,5 +84,10 @@ public class Soldier {
         }
         attackTimer = type.attackCooldown;
         return true;
+    }
+
+    @Override
+    public String toString() {
+        return getClass().getSimpleName() + "#" + id + "(" + team + ", hp=" + hp + ")";
     }
 }
