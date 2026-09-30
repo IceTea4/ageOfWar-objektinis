@@ -30,6 +30,10 @@ public class GameFacade {
         game.abort();
     }
 
+    public void addListener(GameListener listener) {
+        game.addListener(listener);
+    }
+
     public void handleCommand(Team team, ClientCommand command) {
         if (command != null && ClientCommand.BUY_SOLDIER.equals(command.type)) {
             game.buySoldier(team, command.soldierType);

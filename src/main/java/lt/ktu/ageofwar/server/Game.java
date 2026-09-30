@@ -27,6 +27,7 @@ public class Game {
     private final Map<Team, Player> players = new EnumMap<>(Team.class);
     private final Map<Team, Castle> castles = new EnumMap<>(Team.class);
     private final List<Soldier> soldiers = new ArrayList<>();
+    private final List<GameListener> listeners = new ArrayList<>();
     private GamePhase phase;
     private String winner;
     private int nextSoldierId;
@@ -88,6 +89,10 @@ public class Game {
         checkGameOver();
     }
 
+    public synchronized void addListener(GameListener listener) {
+        listeners.add(listener);
+    }
+
     private void updateSoldiers(double dt) {
         // Front soldiers act first, so the ones behind react to the updated queue.
         List<Soldier> ordered = new ArrayList<>(soldiers);
@@ -108,6 +113,7 @@ public class Game {
                     enemy.takeDamage(soldier.getType().damage);
                     if (!enemy.isAlive()) {
                         players.get(soldier.getTeam()).earn(enemy.getType().goldValue); // R11
+                        notifySoldierKilled(soldier.getTeam(), enemy.getType());
                     }
                 }
                 continue;
@@ -116,6 +122,7 @@ public class Game {
             // R32: at the end of the road the soldier keeps hitting the enemy castle.
             if (soldier.getProgress() >= path.length()) {
                 if (soldier.tryAttack()) {
+                    notifyCastleDamage(soldier.getTeam().opponent(), castles.get(soldier.getTeam().opponent()).getHp());
                     castles.get(soldier.getTeam().opponent()).takeDamage(soldier.getType().damage);
                 }
                 continue;
@@ -172,6 +179,7 @@ public class Game {
         if (blueDestroyed || redDestroyed) {
             phase = GamePhase.OVER;
             winner = blueDestroyed && redDestroyed ? "DRAW" : blueDestroyed ? Team.RED.name() : Team.BLUE.name();
+            notifyGameOver(winner);
         }
     }
 
@@ -198,5 +206,20 @@ public class Game {
             dto.soldiers.add(sd);
         }
         return dto;
+    }
+    private void notifyCastleDamage(Team team, int newHp) {
+        for (GameListener listener : listeners) {
+            listener.onCastleDamaged(team, newHp);
+        }
+    }
+    private void notifySoldierKilled(Team killerTeam, SoldierType dyingSoldierType) {
+        for (GameListener listener : listeners) {
+            listener.onSoldierKilled(killerTeam, dyingSoldierType);
+        }
+    }
+    private void notifyGameOver(String winner) {
+        for (GameListener listener : listeners) {
+            listener.onGameOver(winner);
+        }
     }
 }
