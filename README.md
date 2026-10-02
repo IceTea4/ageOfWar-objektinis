@@ -26,7 +26,7 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | Facade | `GameFacade` | – |
 | Observer | `GameListener`, `ConsoleLogListener`, `StatsListener` | – |
 | Singleton (thread safe) | `GameLogger` | `demo.SingletonDemo` |
-| Factory | `SoldierFactory` → `Infantry`, `Archer`, `Knight` | `demo.FactoryDemo` |
+| Factory Method | `SoldierCreator` ← `SoldierFactory` → `Infantry`, `Archer`, `Knight` | `demo.FactoryDemo` |
 | Strategy | `TargetingStrategy` → `Nearest/Weakest/Strongest/FirstTargetStrategy`, context `Tower` | `demo.StrategyDemo` |
 
 ## Not in the prototype yet

@@ -6,6 +6,7 @@ import lt.ktu.ageofwar.common.TowerType;
 import lt.ktu.ageofwar.server.FirstTargetStrategy;
 import lt.ktu.ageofwar.server.NearestTargetStrategy;
 import lt.ktu.ageofwar.server.Soldier;
+import lt.ktu.ageofwar.server.SoldierCreator;
 import lt.ktu.ageofwar.server.SoldierFactory;
 import lt.ktu.ageofwar.server.StrongestTargetStrategy;
 import lt.ktu.ageofwar.server.TargetingStrategy;
@@ -23,7 +24,7 @@ public class StrategyDemo {
         Tower tower = new Tower(1, Team.BLUE, TowerType.ARROW, 500, 300, new NearestTargetStrategy());
         System.out.println("BLUE " + tower.getType() + " tower at (500, 300), range " + tower.getType().range);
 
-        SoldierFactory factory = new SoldierFactory();
+        SoldierCreator factory = new SoldierFactory();
         List<Soldier> enemies = List.of(
                 enemy(factory, 1, SoldierType.INFANTRY, 540, 300, 300, 0),   // closest
                 enemy(factory, 2, SoldierType.ARCHER, 500, 390, 500, 0),     // walked the furthest
@@ -45,7 +46,7 @@ public class StrategyDemo {
         }
     }
 
-    private static Soldier enemy(SoldierFactory factory, int id, SoldierType type, double x, double y,
+    private static Soldier enemy(SoldierCreator factory, int id, SoldierType type, double x, double y,
                                  double progress, int damageTaken) {
         Soldier s = factory.createSoldier(type, id, Team.RED);
         s.setPosition(x, y);

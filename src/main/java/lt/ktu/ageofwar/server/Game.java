@@ -35,7 +35,7 @@ public class Game {
     private final Map<Team, Castle> castles = new EnumMap<>(Team.class);
     private final List<Soldier> soldiers = new ArrayList<>();
     private final List<Tower> towers = new ArrayList<>();
-    private final SoldierFactory soldierFactory = new SoldierFactory();
+    private final SoldierCreator soldierFactory = new SoldierFactory();
     private final List<GameListener> listeners = new ArrayList<>();
     private GamePhase phase;
     private String winner;

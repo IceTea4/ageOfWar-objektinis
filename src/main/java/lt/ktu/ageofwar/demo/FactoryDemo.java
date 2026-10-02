@@ -3,12 +3,13 @@ package lt.ktu.ageofwar.demo;
 import lt.ktu.ageofwar.common.SoldierType;
 import lt.ktu.ageofwar.common.Team;
 import lt.ktu.ageofwar.server.Soldier;
+import lt.ktu.ageofwar.server.SoldierCreator;
 import lt.ktu.ageofwar.server.SoldierFactory;
 
-/** Factory demo: the client code only passes a {@link SoldierType}; the factory picks the class. */
+/** Factory Method demo: the client only knows the abstract {@link SoldierCreator} and passes a {@link SoldierType}; the concrete factory picks the class. */
 public class FactoryDemo {
     public static void main(String[] args) {
-        SoldierFactory factory = new SoldierFactory();
+        SoldierCreator factory = new SoldierFactory();
         int id = 1;
         for (Team team : Team.values()) {
             for (SoldierType type : SoldierType.values()) {
