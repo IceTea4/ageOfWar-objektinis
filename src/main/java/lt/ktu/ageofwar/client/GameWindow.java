@@ -1,15 +1,22 @@
 package lt.ktu.ageofwar.client;
 
 import lt.ktu.ageofwar.common.SoldierType;
+import lt.ktu.ageofwar.common.TargetingType;
+import lt.ktu.ageofwar.common.TowerType;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
+import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
 public class GameWindow extends JFrame {
+    /** True while the combo box is changed by code, so that no command is sent back to the server. */
+    private boolean updatingTargeting;
 
     public GameWindow(GameClient client, ClientModel model) {
         super("Age of War");
@@ -21,16 +28,67 @@ public class GameWindow extends JFrame {
             }
         });
 
-        JPanel shop = new JPanel();
+        GamePanel gamePanel = new GamePanel(model, client);
+
+        JPanel soldierShop = new JPanel();
+        soldierShop.add(new JLabel("Soldiers:"));
         for (SoldierType type : SoldierType.values()) {
             JButton button = new JButton(type.name() + " (" + type.cost + "g)");
             button.setFocusable(false);
             button.addActionListener(e -> client.buySoldier(type));
-            shop.add(button);
+            soldierShop.add(button);
         }
 
+        JPanel towerShop = new JPanel();
+        towerShop.add(new JLabel("Towers:"));
+        for (TowerType type : TowerType.values()) {
+            JButton button = new JButton(type.name() + " (" + type.cost + "g)");
+            button.setFocusable(false);
+            button.addActionListener(e -> gamePanel.startPlacing(type));
+            towerShop.add(button);
+        }
+
+        // R24, R25: controls for the tower selected on the map.
+        towerShop.add(new JLabel("   Selected tower targets:"));
+        JComboBox<TargetingType> targeting = new JComboBox<>(TargetingType.values());
+        targeting.setFocusable(false);
+        targeting.setEnabled(false);
+        targeting.addActionListener(e -> {
+            Integer towerId = gamePanel.getSelectedTowerId();
+            if (!updatingTargeting && towerId != null) {
+                client.setTargeting(towerId, (TargetingType) targeting.getSelectedItem());
+            }
+        });
+        towerShop.add(targeting);
+
+        JButton sell = new JButton("Sell (50%)");
+        sell.setFocusable(false);
+        sell.setEnabled(false);
+        sell.addActionListener(e -> {
+            Integer towerId = gamePanel.getSelectedTowerId();
+            if (towerId != null) {
+                client.sellTower(towerId);
+                gamePanel.clearSelection();
+            }
+        });
+        towerShop.add(sell);
+
+        gamePanel.setOnTowerSelected(tower -> {
+            targeting.setEnabled(tower != null);
+            sell.setEnabled(tower != null);
+            if (tower != null) {
+                updatingTargeting = true;
+                targeting.setSelectedItem(tower.targeting);
+                updatingTargeting = false;
+            }
+        });
+
+        JPanel shop = new JPanel(new GridLayout(2, 1));
+        shop.add(soldierShop);
+        shop.add(towerShop);
+
         setLayout(new BorderLayout());
-        add(new GamePanel(model), BorderLayout.CENTER);
+        add(gamePanel, BorderLayout.CENTER);
         add(shop, BorderLayout.SOUTH);
         pack();
         setLocationRelativeTo(null);

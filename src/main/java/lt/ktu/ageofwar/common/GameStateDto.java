@@ -13,4 +13,5 @@ public class GameStateDto {
     public int blueCastleHp;
     public int redCastleHp;
     public List<SoldierDto> soldiers = new ArrayList<>();
+    public List<TowerDto> towers = new ArrayList<>();
 }

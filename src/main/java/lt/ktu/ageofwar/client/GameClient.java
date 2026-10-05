@@ -4,6 +4,8 @@ import lt.ktu.ageofwar.common.ClientCommand;
 import lt.ktu.ageofwar.common.Json;
 import lt.ktu.ageofwar.common.ServerMessage;
 import lt.ktu.ageofwar.common.SoldierType;
+import lt.ktu.ageofwar.common.TargetingType;
+import lt.ktu.ageofwar.common.TowerType;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
@@ -52,6 +54,25 @@ public class GameClient extends WebSocketClient {
     public void buySoldier(SoldierType type) {
         if (isOpen()) {
             send(Json.GSON.toJson(ClientCommand.buySoldier(type)));
+        }
+    }
+
+    /** (x, y) are map coordinates; the server decides whether the spot is allowed (R21). */
+    public void buildTower(TowerType type, double x, double y) {
+        if (isOpen()) {
+            send(Json.GSON.toJson(ClientCommand.buildTower(type, x, y)));
+        }
+    }
+
+    public void sellTower(int towerId) {
+        if (isOpen()) {
+            send(Json.GSON.toJson(ClientCommand.sellTower(towerId)));
+        }
+    }
+
+    public void setTargeting(int towerId, TargetingType targeting) {
+        if (isOpen()) {
+            send(Json.GSON.toJson(ClientCommand.setTargeting(towerId, targeting)));
         }
     }
 }

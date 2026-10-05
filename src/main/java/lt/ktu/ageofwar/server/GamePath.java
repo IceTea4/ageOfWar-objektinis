@@ -42,6 +42,26 @@ public class GamePath {
         return points.get(points.size() - 1);
     }
 
+    /** Closest point of the road to (x, y): its distance along the road and how far (x, y) is from it. */
+    public Projection project(double x, double y) {
+        Projection best = null;
+        for (int i = 1; i < points.size(); i++) {
+            PathPoint a = points.get(i - 1);
+            PathPoint b = points.get(i);
+            double segment = cumulative[i] - cumulative[i - 1];
+            double t = segment == 0 ? 0 : ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / (segment * segment);
+            t = Math.max(0, Math.min(1, t));
+            double offRoad = Math.hypot(x - (a.x + (b.x - a.x) * t), y - (a.y + (b.y - a.y) * t));
+            if (best == null || offRoad < best.distanceFromRoad()) {
+                best = new Projection(cumulative[i - 1] + segment * t, offRoad);
+            }
+        }
+        return best;
+    }
+
+    public record Projection(double progress, double distanceFromRoad) {
+    }
+
     private static double distance(PathPoint a, PathPoint b) {
         return Math.hypot(b.x - a.x, b.y - a.y);
     }
