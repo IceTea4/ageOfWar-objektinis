@@ -21,13 +21,13 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | `lt.ktu.ageofwar.client` | Swing window, drawing, WebSocket client (only renders + sends commands) |
 
 ## Design patterns
-| Pattern | Classes | Demo `main()` |
-|---|---|---|
-| Facade | `GameFacade` | – |
-| Observer | `GameListener`, `ConsoleLogListener`, `StatsListener` | – |
-| Singleton (thread safe) | `GameLogger` | `demo.SingletonDemo` |
-| Factory Method | `SoldierCreator` ← `SoldierFactory` → `Infantry`, `Archer`, `Knight` | `demo.FactoryDemo` |
-| Strategy | `TargetingStrategy` → `Nearest/Weakest/Strongest/FirstTargetStrategy`, context `Tower` | `demo.StrategyDemo` |
+| Pattern | Classes |
+|---|---|
+| Facade | `GameFacade` |
+| Observer | `GameListener`, `ConsoleLogListener`, `StatsListener` |
+| Singleton (thread safe) | `GameLogger` |
+| Factory Method | `SoldierCreator` ← `SoldierFactory` → `Infantry`, `Archer`, `Knight` |
+| Strategy | `TargetingStrategy` → `Nearest/Weakest/Strongest/FirstTargetStrategy`, context `Tower` |
 
 ## Not in the prototype yet
 Tower upgrades, nicer graphics.
