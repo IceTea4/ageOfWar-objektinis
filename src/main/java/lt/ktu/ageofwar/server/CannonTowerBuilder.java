@@ -11,7 +11,7 @@ public class CannonTowerBuilder extends TowerBuilder {
 
     @Override
     public TowerBuilder targeting() {
-        targeting = new NearestTargetStrategy();
+        targeting = new StrongestTargetStrategy();
         return this;
     }
 }
