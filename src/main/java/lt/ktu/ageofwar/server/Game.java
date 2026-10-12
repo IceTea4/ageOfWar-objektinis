@@ -36,6 +36,7 @@ public class Game {
     private final List<Soldier> soldiers = new ArrayList<>();
     private final List<Tower> towers = new ArrayList<>();
     private final SoldierCreator soldierFactory = new SoldierFactory();
+    private final TowerDirector towerDirector = new TowerDirector();
     private final List<GameListener> listeners = new ArrayList<>();
     private GamePhase phase;
     private String winner;
@@ -101,7 +102,7 @@ public class Game {
             return false;
         }
         player.spend(type.cost);
-        Tower tower = new Tower(nextTowerId++, team, type, x, y, new NearestTargetStrategy());
+        Tower tower = towerDirector.construct(createTowerBuilder(type), nextTowerId++, team, x, y);
         towers.add(tower);
         GameLogger.getInstance().log(team + " built " + type + " tower #" + tower.getId());
         return true;
@@ -340,5 +341,11 @@ public class Game {
         for (GameListener listener : listeners) {
             listener.onGameOver(winner);
         }
+    }
+    private static TowerBuilder createTowerBuilder(TowerType type) {
+        return switch (type) {
+            case CANNON -> new CannonTowerBuilder();
+            case ARROW -> new ArrowTowerBuilder();
+        };
     }
 }
