@@ -28,6 +28,7 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | Singleton (thread safe) | `GameLogger` |
 | Factory Method | `SoldierCreator` ← `SoldierFactory` → `Infantry`, `Archer`, `Knight` |
 | Strategy | `TargetingStrategy` → `Nearest/Weakest/Strongest/FirstTargetStrategy`, context `Tower` |
+| Builder | `TowerBuilder` → `ArrowTowerBuilder`, `CannonTowerBuilder`; director `TowerDirector`; product `Tower` |
 
 ## Not in the prototype yet
 Tower upgrades, nicer graphics.
