@@ -1,5 +1,6 @@
 package lt.ktu.ageofwar.server;
 
+import com.google.gson.JsonSyntaxException;
 import lt.ktu.ageofwar.common.ClientCommand;
 import lt.ktu.ageofwar.common.GamePhase;
 import lt.ktu.ageofwar.common.MapDto;
@@ -22,7 +23,7 @@ public class GameServer extends WebSocketServer {
 
     private final MapDto map;
     private final GameFacade game;
-    private final GameMessageCodec codec = new GsonMessageAdapter();
+    private final GameMessageCodec codec = new GsonMessageAdapter(new GsonMessageSerializer());
     private final Map<WebSocket, Team> players = new ConcurrentHashMap<>();
     private final ScheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
 
@@ -79,7 +80,12 @@ public class GameServer extends WebSocketServer {
         if (team == null) {
             return;
         }
-        ClientCommand command = codec.readCommand(message);
+        ClientCommand command;
+        try {
+            command = codec.readCommand(message);
+        } catch (JsonSyntaxException | NumberFormatException exception) {
+            return;
+        }
         game.handleCommand(team, command);
     }
 
