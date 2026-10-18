@@ -23,18 +23,28 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /** Draws whatever the latest server state says. Repaints ~60 times per second (R40). */
 public class GamePanel extends JPanel {
-    private static final Color BLUE = new Color(50, 90, 220);
-    private static final Color RED = new Color(210, 50, 50);
     private static final Color GRASS = new Color(110, 170, 90);
     private static final Color ROAD = new Color(150, 140, 120);
-    private static final int TOWER_SIZE = 30;
 
     private final ClientModel model;
     private final GameClient client;
+    private final Map<Team, TeamStyle> teamStyles = Map.of(
+            Team.BLUE, new BlueTeamStyle(),
+            Team.RED, new RedTeamStyle());
+    private final Map<Team, GameObjectView> soldierViews = Map.of(
+            Team.BLUE, new SoldierView(teamStyles.get(Team.BLUE)),
+            Team.RED, new SoldierView(teamStyles.get(Team.RED)));
+    private final Map<Team, GameObjectView> towerViews = Map.of(
+            Team.BLUE, new TowerView(teamStyles.get(Team.BLUE)),
+            Team.RED, new TowerView(teamStyles.get(Team.RED)));
+    private final Map<Team, GameObjectView> castleViews = Map.of(
+            Team.BLUE, new CastleView(teamStyles.get(Team.BLUE)),
+            Team.RED, new CastleView(teamStyles.get(Team.RED)));
     /** Tower type chosen in the shop and waiting for a click on the map, or null. */
     private TowerType placing;
     private Integer selectedTowerId;
@@ -108,7 +118,7 @@ public class GamePanel extends JPanel {
             return null;
         }
         for (TowerDto t : state.towers) {
-            if (t.team == model.myTeam && Math.abs(t.x - at.x) <= TOWER_SIZE / 2.0 && Math.abs(t.y - at.y) <= TOWER_SIZE / 2.0) {
+            if (t.team == model.myTeam && Math.abs(t.x - at.x) <= TowerView.SIZE / 2.0 && Math.abs(t.y - at.y) <= TowerView.SIZE / 2.0) {
                 return t;
             }
         }
@@ -164,8 +174,8 @@ public class GamePanel extends JPanel {
             selectTower(null); // sold or game restarted
         }
         if (state != null) {
-            drawCastle(g2, map.path.get(0), BLUE, state.blueCastleHp);
-            drawCastle(g2, map.path.get(map.path.size() - 1), RED, state.redCastleHp);
+            drawCastle(g2, map.path.get(0), Team.BLUE, state.blueCastleHp);
+            drawCastle(g2, map.path.get(map.path.size() - 1), Team.RED, state.redCastleHp);
             for (TowerDto tower : state.towers) {
                 drawTower(g2, tower, tower == selected);
             }
@@ -193,35 +203,23 @@ public class GamePanel extends JPanel {
         g2.setStroke(new BasicStroke(1));
     }
 
-    private void drawCastle(Graphics2D g2, PathPoint at, Color color, int hp) {
-        int w = 60;
-        int h = 80;
-        int x = (int) at.x - w / 2;
-        int y = (int) at.y - h + 20;
-        g2.setColor(Color.DARK_GRAY);
-        g2.fillRect(x, y, w, h);
-        g2.setColor(color);
-        g2.fillRect(x, y, w, 12);
-        drawHpBar(g2, x, y - 10, w, hp / 1000.0);
+    private void drawCastle(Graphics2D g2, PathPoint at, Team team, int hp) {
+        int left = (int) at.x - CastleView.WIDTH / 2;
+        int top = (int) at.y - CastleView.HEIGHT + CastleView.BASE_OFFSET;
+        castleViews.get(team).draw(g2, at.x, at.y, "");
+        drawHpBar(g2, left, top - 10, CastleView.WIDTH, hp / 1000.0);
     }
 
     private void drawTower(Graphics2D g2, TowerDto t, boolean selected) {
-        int x = (int) t.x - TOWER_SIZE / 2;
-        int y = (int) t.y - TOWER_SIZE / 2;
+        int y = (int) t.y - TowerView.SIZE / 2;
         if (selected) {
             drawRange(g2, t.x, t.y, t.type.range);
         }
-        g2.setColor(Color.DARK_GRAY);
-        g2.fillRect(x, y, TOWER_SIZE, TOWER_SIZE);
-        g2.setColor(t.team == Team.BLUE ? BLUE : RED);
-        g2.fillRect(x + 4, y + 4, TOWER_SIZE - 8, TOWER_SIZE - 8);
-        g2.setColor(Color.WHITE);
-        g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
-        g2.drawString(t.type.name().substring(0, 1), x + 11, y + 20);
+        towerViews.get(t.team).draw(g2, t.x, t.y, t.type.name().substring(0, 1));
         g2.setColor(Color.BLACK);
         g2.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
         String label = t.targeting.name();
-        g2.drawString(label, (int) t.x - g2.getFontMetrics().stringWidth(label) / 2, y + TOWER_SIZE + 11);
+        g2.drawString(label, (int) t.x - g2.getFontMetrics().stringWidth(label) / 2, y + TowerView.SIZE + 11);
     }
 
     private void drawRange(Graphics2D g2, double cx, double cy, double range) {
@@ -233,15 +231,11 @@ public class GamePanel extends JPanel {
     }
 
     private void drawSoldier(Graphics2D g2, SoldierDto s) {
-        int r = 10;
+        int radius = SoldierView.RADIUS;
         int x = (int) s.x;
         int y = (int) s.y;
-        g2.setColor(s.team == Team.BLUE ? BLUE : RED);
-        g2.fillOval(x - r, y - r, r * 2, r * 2);
-        g2.setColor(Color.WHITE);
-        g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
-        g2.drawString(s.type.name().substring(0, 1), x - 4, y + 5);
-        drawHpBar(g2, x - r, y - r - 6, r * 2, s.hp / (double) s.maxHp);
+        soldierViews.get(s.team).draw(g2, s.x, s.y, s.type.name().substring(0, 1));
+        drawHpBar(g2, x - radius, y - radius - 6, radius * 2, s.hp / (double) s.maxHp);
     }
 
     private void drawHpBar(Graphics2D g2, int x, int y, int width, double fraction) {
