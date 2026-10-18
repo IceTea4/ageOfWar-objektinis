@@ -3,10 +3,10 @@ package lt.ktu.ageofwar.server;
 import lt.ktu.ageofwar.common.ClientCommand;
 import lt.ktu.ageofwar.common.ServerMessage;
 
-public class GsonMessageAdapter implements GameMessageCodec {
+public class GameMessageAdapter implements GameMessageCodec {
     private final GsonMessageSerializer serializer;
 
-    public GsonMessageAdapter(GsonMessageSerializer serializer) {
+    public GameMessageAdapter(GsonMessageSerializer serializer) {
         this.serializer = serializer;
     }
 

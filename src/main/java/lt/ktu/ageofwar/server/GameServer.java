@@ -23,7 +23,7 @@ public class GameServer extends WebSocketServer {
 
     private final MapDto map;
     private final GameFacade game;
-    private final GameMessageCodec codec = new GsonMessageAdapter(new GsonMessageSerializer());
+    private final GameMessageCodec codec = new GameMessageAdapter(new GsonMessageSerializer());
     private final Map<WebSocket, Team> players = new ConcurrentHashMap<>();
     private final ScheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
 
