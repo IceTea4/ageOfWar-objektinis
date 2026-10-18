@@ -1,0 +1,22 @@
+package lt.ktu.ageofwar.server;
+
+import lt.ktu.ageofwar.common.ClientCommand;
+import lt.ktu.ageofwar.common.ServerMessage;
+
+public class GsonMessageAdapter implements GameMessageCodec {
+    private final GsonMessageSerializer serializer;
+
+    public GsonMessageAdapter(GsonMessageSerializer serializer) {
+        this.serializer = serializer;
+    }
+
+    @Override
+    public ClientCommand readCommand(String text) {
+        return serializer.toCommand(text);
+    }
+
+    @Override
+    public String writeMessage(ServerMessage message) {
+        return serializer.toJson(message);
+    }
+}
