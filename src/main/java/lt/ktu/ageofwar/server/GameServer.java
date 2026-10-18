@@ -32,6 +32,7 @@ public class GameServer extends WebSocketServer {
         this.map = map;
         this.game = new GameFacade(new GamePath(map.path));
         this.game.addListener(new ConsoleLogListener());
+        this.game.addListener(new StatsListener());
     }
 
     @Override

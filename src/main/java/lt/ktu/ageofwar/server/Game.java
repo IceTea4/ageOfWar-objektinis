@@ -69,6 +69,7 @@ public class Game {
     public synchronized void start() {
         reset();
         phase = GamePhase.RUNNING;
+        notifyGameStarted();
     }
 
     /** Ends the game without a winner, e.g. when a player disconnects (R4). */
@@ -216,8 +217,9 @@ public class Game {
             // R32: at the end of the road the soldier keeps hitting the enemy castle.
             if (soldier.getProgress() >= path.length()) {
                 if (soldier.tryAttack()) {
-                    notifyCastleDamage(soldier.getTeam().opponent(), castles.get(soldier.getTeam().opponent()).getHp());
-                    castles.get(soldier.getTeam().opponent()).takeDamage(soldier.getType().damage);
+                    Castle enemyCastle = castles.get(soldier.getTeam().opponent());
+                    enemyCastle.takeDamage(soldier.getType().damage);
+                    notifyCastleDamage(enemyCastle.getTeam(), Math.max(0, enemyCastle.getHp()));
                 }
                 continue;
             }
@@ -326,6 +328,11 @@ public class Game {
             dto.towers.add(td);
         }
         return dto;
+    }
+    private void notifyGameStarted() {
+        for (GameListener listener : listeners) {
+            listener.onGameStarted();
+        }
     }
     private void notifyCastleDamage(Team team, int newHp) {
         for (GameListener listener : listeners) {
