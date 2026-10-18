@@ -1,9 +1,7 @@
 package lt.ktu.ageofwar.server;
 
-import com.google.gson.JsonSyntaxException;
 import lt.ktu.ageofwar.common.ClientCommand;
 import lt.ktu.ageofwar.common.GamePhase;
-import lt.ktu.ageofwar.common.Json;
 import lt.ktu.ageofwar.common.MapDto;
 import lt.ktu.ageofwar.common.ServerMessage;
 import lt.ktu.ageofwar.common.Team;
@@ -24,6 +22,7 @@ public class GameServer extends WebSocketServer {
 
     private final MapDto map;
     private final GameFacade game;
+    private final GameMessageCodec codec = new GsonMessageAdapter();
     private final Map<WebSocket, Team> players = new ConcurrentHashMap<>();
     private final ScheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
 
@@ -43,7 +42,7 @@ public class GameServer extends WebSocketServer {
     @Override
     public synchronized void onOpen(WebSocket conn, ClientHandshake handshake) {
         if (players.size() >= 2) { // R1
-            conn.send(Json.GSON.toJson(ServerMessage.info("Server is full - only 2 players allowed")));
+            conn.send(codec.writeMessage(ServerMessage.info("Server is full - only 2 players allowed")));
             conn.close();
             return;
         }
@@ -52,7 +51,7 @@ public class GameServer extends WebSocketServer {
         }
         Team team = players.containsValue(Team.BLUE) ? Team.RED : Team.BLUE;
         players.put(conn, team);
-        conn.send(Json.GSON.toJson(ServerMessage.welcome(team, map)));
+        conn.send(codec.writeMessage(ServerMessage.welcome(team, map)));
         GameLogger.getInstance().log(team + " joined from " + conn.getRemoteSocketAddress());
 
         if (players.size() == 2) { // R3
@@ -70,7 +69,7 @@ public class GameServer extends WebSocketServer {
         GameLogger.getInstance().log(team + " left");
         if (game.getPhase() == GamePhase.RUNNING) { // R4
             game.abort();
-            broadcast(Json.GSON.toJson(ServerMessage.info("Opponent disconnected - game over")), players.keySet());
+            broadcast(codec.writeMessage(ServerMessage.info("Opponent disconnected - game over")), players.keySet());
         }
     }
 
@@ -80,12 +79,8 @@ public class GameServer extends WebSocketServer {
         if (team == null) {
             return;
         }
-        try {
-            ClientCommand command = Json.GSON.fromJson(message, ClientCommand.class);
-            game.handleCommand(team, command);
-        } catch (JsonSyntaxException e) {
-            // R38: malformed commands are ignored
-        }
+        ClientCommand command = codec.readCommand(message);
+        game.handleCommand(team, command);
     }
 
     @Override
@@ -97,7 +92,7 @@ public class GameServer extends WebSocketServer {
         try {
             game.tick(1.0 / TICKS_PER_SECOND);
             if (!players.isEmpty()) {
-                broadcast(Json.GSON.toJson(ServerMessage.state(game.snapshot())), players.keySet());
+                broadcast(codec.writeMessage(ServerMessage.state(game.snapshot())), players.keySet());
             }
         } catch (Exception e) {
             // An uncaught exception would silently stop the scheduled loop.
