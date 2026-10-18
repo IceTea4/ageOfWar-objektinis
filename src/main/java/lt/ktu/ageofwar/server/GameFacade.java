@@ -43,6 +43,7 @@ public class GameFacade {
             case ClientCommand.BUILD_TOWER -> game.buildTower(team, command.towerType, command.x, command.y);
             case ClientCommand.SELL_TOWER -> game.sellTower(team, command.towerId);
             case ClientCommand.SET_TARGETING -> game.setTargeting(team, command.towerId, command.targeting);
+            case ClientCommand.COPY_TOWER -> game.copyTower(team, command.towerId, command.x, command.y);
             default -> {
                 // R38: unknown commands are ignored
             }

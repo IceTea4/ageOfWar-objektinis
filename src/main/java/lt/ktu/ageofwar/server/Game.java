@@ -109,6 +109,23 @@ public class Game {
         return true;
     }
 
+    public synchronized boolean copyTower(Team team, int towerId, double x, double y) {
+        Tower original = findTower(team, towerId);
+        if (phase != GamePhase.RUNNING || original == null) {
+            return false;
+        }
+        Player player = players.get(team);
+        if (!player.canAfford(original.getType().cost) || !canPlaceTower(team, x, y)) {
+            return false;
+        }
+        Tower copy = original.deepCopy(nextTowerId++);
+        copy.setPosition(x, y);
+        player.spend(copy.getType().cost);
+        towers.add(copy);
+        GameLogger.getInstance().log(team + " copied tower #" + towerId + " as #" + copy.getId());
+        return true;
+    }
+
     /** R25: the tower disappears and half of its price is returned. */
     public synchronized boolean sellTower(Team team, int towerId) {
         Tower tower = findTower(team, towerId);
@@ -142,6 +159,9 @@ public class Game {
     }
 
     private boolean canPlaceTower(Team team, double x, double y) {
+        if (!Double.isFinite(x) || !Double.isFinite(y)) {
+            return false;
+        }
         GamePath.Projection road = path.project(x, y);
         // BLUE owns the half of the road next to its castle (the start), RED the other half.
         double fromOwnCastle = team == Team.BLUE ? road.progress() : path.length() - road.progress();

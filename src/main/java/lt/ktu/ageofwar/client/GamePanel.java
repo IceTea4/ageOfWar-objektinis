@@ -47,6 +47,7 @@ public class GamePanel extends JPanel {
             Team.RED, new CastleView(teamStyles.get(Team.RED)));
     /** Tower type chosen in the shop and waiting for a click on the map, or null. */
     private TowerType placing;
+    private Integer copyingTowerId;
     private Integer selectedTowerId;
     private PathPoint mouse;
     private Consumer<TowerDto> onTowerSelected = tower -> { };
@@ -81,6 +82,14 @@ public class GamePanel extends JPanel {
         return selectedTowerId;
     }
 
+    public void startCopying() {
+        TowerDto tower = findTower(model.state, selectedTowerId);
+        if (tower != null && tower.team == model.myTeam) {
+            startPlacing(tower.type);
+            copyingTowerId = tower.id;
+        }
+    }
+
     public void clearSelection() {
         selectTower(null);
     }
@@ -100,14 +109,20 @@ public class GamePanel extends JPanel {
             selectTower(null);
         } else if (placing != null) {
             // Only a request - the tower appears once the server accepts it (R37).
-            client.buildTower(placing, at.x, at.y);
+            if (copyingTowerId != null) {
+                client.copyTower(copyingTowerId, at.x, at.y);
+            } else {
+                client.buildTower(placing, at.x, at.y);
+            }
             placing = null;
+            copyingTowerId = null;
         } else {
             selectTower(ownTowerAt(at));
         }
     }
 
     private void selectTower(TowerDto tower) {
+        copyingTowerId = null;
         selectedTowerId = tower == null ? null : tower.id;
         onTowerSelected.accept(tower);
     }
