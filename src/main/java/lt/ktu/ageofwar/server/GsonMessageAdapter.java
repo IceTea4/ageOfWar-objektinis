@@ -12,7 +12,7 @@ public class GsonMessageAdapter implements GameMessageCodec {
 
     @Override
     public ClientCommand readCommand(String text) {
-        return serializer.toCommand(text);
+        return serializer.toCommand(serializer.parseJson(text));
     }
 
     @Override
