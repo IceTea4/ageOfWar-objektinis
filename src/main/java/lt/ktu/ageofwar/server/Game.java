@@ -33,6 +33,7 @@ public class Game {
     private final GamePath path;
     private final Map<Team, Player> players = new EnumMap<>(Team.class);
     private final Map<Team, Castle> castles = new EnumMap<>(Team.class);
+    private final Map<Team, Territory> territories = new EnumMap<>(Team.class);
     private final List<Soldier> soldiers = new ArrayList<>();
     private final List<Tower> towers = new ArrayList<>();
     private final SoldierCreator soldierFactory = new SoldierFactory();
@@ -55,8 +56,10 @@ public class Game {
     /** Back to the lobby with fresh, symmetric starting conditions (R5, R9, R31). */
     public synchronized void reset() {
         for (Team team : Team.values()) {
-            players.put(team, new Player(team, START_GOLD));
-            castles.put(team, new Castle(team, CASTLE_HP));
+            TeamFactory factory = createTeamFactory(team);
+            players.put(team, factory.createPlayer(START_GOLD));
+            castles.put(team, factory.createCastle(CASTLE_HP));
+            territories.put(team, factory.createTerritory());
         }
         soldiers.clear();
         towers.clear();
@@ -141,11 +144,16 @@ public class Game {
         };
     }
 
+    private static TeamFactory createTeamFactory(Team team) {
+        return switch (team) {
+            case BLUE -> new BlueTeamFactory();
+            case RED -> new RedTeamFactory();
+        };
+    }
+
     private boolean canPlaceTower(Team team, double x, double y) {
         GamePath.Projection road = path.project(x, y);
-        // BLUE owns the half of the road next to its castle (the start), RED the other half.
-        double fromOwnCastle = team == Team.BLUE ? road.progress() : path.length() - road.progress();
-        if (fromOwnCastle > path.length() / 2) {
+        if (!territories.get(team).contains(path, road.progress())) {
             return false;
         }
         if (road.distanceFromRoad() < MIN_TOWER_ROAD_DISTANCE || road.distanceFromRoad() > MAX_TOWER_ROAD_DISTANCE) {
@@ -251,7 +259,7 @@ public class Game {
 
     /** BLUE walks from the start of the road, RED from the end (R17). */
     private void updatePosition(Soldier soldier) {
-        double distance = soldier.getTeam() == Team.BLUE ? soldier.getProgress() : path.length() - soldier.getProgress();
+        double distance = castles.get(soldier.getTeam()).roadDistance(path, soldier.getProgress());
         PathPoint p = path.pointAt(distance);
         soldier.setPosition(p.x, p.y);
     }
@@ -302,10 +310,10 @@ public class Game {
         GameStateDto dto = new GameStateDto();
         dto.phase = phase;
         dto.winner = winner;
-        dto.blueGold = players.get(Team.BLUE).getGold();
-        dto.redGold = players.get(Team.RED).getGold();
-        dto.blueCastleHp = Math.max(0, castles.get(Team.BLUE).getHp());
-        dto.redCastleHp = Math.max(0, castles.get(Team.RED).getHp());
+        for (Team team : Team.values()) {
+            players.get(team).writeTo(dto);
+            castles.get(team).writeTo(dto);
+        }
         for (Soldier s : soldiers) {
             SoldierDto sd = new SoldierDto();
             sd.id = s.getId();
