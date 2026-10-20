@@ -35,17 +35,9 @@ public class GameFacade {
     }
 
     public void handleCommand(Team team, ClientCommand command) {
-        if (command == null || command.type == null) {
-            return;
-        }
-        switch (command.type) {
-            case ClientCommand.BUY_SOLDIER -> game.buySoldier(team, command.soldierType);
-            case ClientCommand.BUILD_TOWER -> game.buildTower(team, command.towerType, command.x, command.y);
-            case ClientCommand.SELL_TOWER -> game.sellTower(team, command.towerId);
-            case ClientCommand.SET_TARGETING -> game.setTargeting(team, command.towerId, command.targeting);
-            default -> {
-                // R38: unknown commands are ignored
-            }
+        ICommand gameCommand = ICommand.from(command);
+        if (gameCommand != null) {
+            gameCommand.execute(game, team);
         }
     }
 

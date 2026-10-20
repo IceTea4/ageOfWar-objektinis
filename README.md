@@ -30,6 +30,7 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | Decorator | `SoldierDecorator` → `ShieldedSoldier`, decorating `Knight` without adding a new `SoldierType` |
 | Strategy | `TargetingStrategy` → `Nearest/Weakest/Strongest/FirstTargetStrategy`, context `Tower` |
 | Builder | `TowerBuilder` → `ArrowTowerBuilder`, `CannonTowerBuilder`; director `TowerDirector`; product `Tower` |
+| Command | `ICommand` → `BuySoldierCommand`, `BuildTowerCommand`, `SellTowerCommand`, `SetTargetingCommand`; invoker `GameFacade` |
 
 ## Not in the prototype yet
 Tower upgrades, nicer graphics.
