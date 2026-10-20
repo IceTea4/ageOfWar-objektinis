@@ -5,29 +5,40 @@ import lt.ktu.ageofwar.common.GamePhase;
 import lt.ktu.ageofwar.common.GameStateDto;
 import lt.ktu.ageofwar.common.Team;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.EnumMap;
+import java.util.Map;
+
 //Simplifies access to game operations for the server transport layer.
 //GameFacade -> Game. Kitos klases kreipiasi cia, ne game klase
 public class GameFacade {
     private final GamePath pathSubsystem;
     private final TowerDirector towerSubsystem;
     private final Game game;
+    private final Map<Team, Deque<ICommand>> commandHistory = new EnumMap<>(Team.class);
 
     public GameFacade(GamePath path) {
         this.pathSubsystem = path;
         this.towerSubsystem = new TowerDirector();
         this.game = new Game(pathSubsystem, new SoldierFactory(), towerSubsystem);
+        for (Team team : Team.values()) {
+            commandHistory.put(team, new ArrayDeque<>());
+        }
     }
 
     public GamePhase getPhase() {
         return game.getPhase();
     }
 
-    public void reset() {
+    public synchronized void reset() {
         game.reset();
+        clearHistory();
     }
 
-    public void start() {
+    public synchronized void start() {
         game.start();
+        clearHistory();
     }
 
     public void abort() {
@@ -38,11 +49,28 @@ public class GameFacade {
         game.addListener(listener);
     }
 
-    public void handleCommand(Team team, ClientCommand command) {
-        ICommand gameCommand = ICommand.from(command);
-        if (gameCommand != null) {
-            gameCommand.execute(game, team);
+    public synchronized void handleCommand(Team team, ClientCommand command) {
+        if (command != null && ClientCommand.UNDO.equals(command.type)) {
+            undo(team);
+            return;
         }
+        ICommand gameCommand = ICommand.from(command);
+        if (gameCommand != null && gameCommand.execute(game, team) && gameCommand.isUndoable()) {
+            commandHistory.get(team).push(gameCommand);
+        }
+    }
+
+    public synchronized boolean undo(Team team) {
+        Deque<ICommand> history = commandHistory.get(team);
+        if (history == null || history.isEmpty()) {
+            return false;
+        }
+        ICommand command = history.peek();
+        if (!command.undo(game, team)) {
+            return false;
+        }
+        history.pop();
+        return true;
     }
 
     public void tick(double deltaTime) {
@@ -51,5 +79,11 @@ public class GameFacade {
 
     public GameStateDto snapshot() {
         return game.snapshot();
+    }
+
+    private void clearHistory() {
+        for (Deque<ICommand> history : commandHistory.values()) {
+            history.clear();
+        }
     }
 }

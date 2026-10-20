@@ -7,6 +7,7 @@ public final class BuildTowerCommand implements ICommand {
     private final TowerType towerType;
     private final double x;
     private final double y;
+    private int createdTowerId = -1;
 
     public BuildTowerCommand(TowerType towerType, double x, double y) {
         this.towerType = towerType;
@@ -15,7 +16,18 @@ public final class BuildTowerCommand implements ICommand {
     }
 
     @Override
-    public void execute(Game game, Team team) {
-        game.buildTower(team, towerType, x, y);
+    public boolean execute(Game game, Team team) {
+        createdTowerId = game.buildTowerForCommand(team, towerType, x, y);
+        return createdTowerId >= 0;
+    }
+
+    @Override
+    public boolean isUndoable() {
+        return true;
+    }
+
+    @Override
+    public boolean undo(Game game, Team team) {
+        return game.undoBuildTower(team, createdTowerId);
     }
 }

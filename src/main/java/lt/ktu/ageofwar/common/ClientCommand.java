@@ -6,6 +6,7 @@ public class ClientCommand {
     public static final String BUILD_TOWER = "BUILD_TOWER";
     public static final String SELL_TOWER = "SELL_TOWER";
     public static final String SET_TARGETING = "SET_TARGETING";
+    public static final String UNDO = "UNDO";
 
     public String type;
     public SoldierType soldierType;  // BUY_SOLDIER
@@ -43,6 +44,12 @@ public class ClientCommand {
         c.type = SET_TARGETING;
         c.towerId = towerId;
         c.targeting = targeting;
+        return c;
+    }
+
+    public static ClientCommand undo() {
+        ClientCommand c = new ClientCommand();
+        c.type = UNDO;
         return c;
     }
 }
