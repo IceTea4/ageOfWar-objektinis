@@ -205,7 +205,7 @@ public class Game {
             double distanceToEnemy = enemyProgress - soldier.getProgress();
             if (enemy != null && distanceToEnemy <= soldier.getType().range) {
                 if (soldier.tryAttack()) {
-                    enemy.takeDamage(soldier.getType().damage);
+                    enemy.takeDamage(soldier.getDamage());
                     if (!enemy.isAlive()) {
                         players.get(soldier.getTeam()).earn(enemy.getType().goldValue); // R11
                         notifySoldierKilled(soldier.getTeam(), enemy.getType());
@@ -218,7 +218,7 @@ public class Game {
             if (soldier.getProgress() >= path.length()) {
                 if (soldier.tryAttack()) {
                     Castle enemyCastle = castles.get(soldier.getTeam().opponent());
-                    enemyCastle.takeDamage(soldier.getType().damage);
+                    enemyCastle.takeDamage(soldier.getDamage());
                     notifyCastleDamage(enemyCastle.getTeam(), Math.max(0, enemyCastle.getHp()));
                 }
                 continue;
@@ -230,7 +230,7 @@ public class Game {
             if (ally != null) {
                 limit = Math.min(limit, ally.getProgress() - SOLDIER_SPACING);
             }
-            double next = Math.min(soldier.getProgress() + soldier.getType().speed * dt, limit);
+            double next = Math.min(soldier.getProgress() + soldier.getSpeed() * dt, limit);
             if (next > soldier.getProgress()) {
                 soldier.setProgress(next);
             }

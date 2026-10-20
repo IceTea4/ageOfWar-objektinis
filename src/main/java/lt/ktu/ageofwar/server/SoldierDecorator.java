@@ -18,6 +18,16 @@ public abstract class SoldierDecorator extends Soldier {
     }
 
     @Override
+    public int getDamage() {
+        return soldier.getDamage();
+    }
+
+    @Override
+    public double getSpeed() {
+        return soldier.getSpeed();
+    }
+
+    @Override
     public double getProgress() {
         return soldier.getProgress();
     }
