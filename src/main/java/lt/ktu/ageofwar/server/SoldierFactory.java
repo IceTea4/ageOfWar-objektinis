@@ -14,7 +14,7 @@ public class SoldierFactory extends SoldierCreator {
         return switch (type) {
             case INFANTRY -> new Infantry(id, team);
             case ARCHER -> new Archer(id, team);
-            case KNIGHT -> new Knight(id, team);
+            case KNIGHT -> new ShieldedSoldier(new Knight(id, team));
         };
     }
 }
