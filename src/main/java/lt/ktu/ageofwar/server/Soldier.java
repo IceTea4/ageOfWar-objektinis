@@ -39,6 +39,14 @@ public abstract class Soldier {
         return hp;
     }
 
+    public int getDamage() {
+        return type.damage;
+    }
+
+    public double getSpeed() {
+        return type.speed;
+    }
+
     public double getProgress() {
         return progress;
     }
