@@ -23,7 +23,7 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 ## Design patterns
 | Pattern | Classes |
 |---|---|
-| Facade | `GameFacade` |
+| Facade | `GameFacade`; clients: `GameServer`, `GameAdminClient`; subsystems: `Game`, `GamePath`, `TowerDirector` |
 | Observer | `GameListener`, `ConsoleLogListener`, `StatsListener` |
 | Singleton (thread safe) | `GameLogger` |
 | Factory Method | `SoldierCreator` ← `SoldierFactory` → `Infantry`, `Archer`, `Knight` |

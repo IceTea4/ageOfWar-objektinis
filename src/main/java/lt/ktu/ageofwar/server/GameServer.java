@@ -24,6 +24,7 @@ public class GameServer extends WebSocketServer {
 
     private final MapDto map;
     private final GameFacade game;
+    private final GameAdminClient admin;
     private final Map<WebSocket, Team> players = new ConcurrentHashMap<>();
     private final ScheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
 
@@ -31,6 +32,7 @@ public class GameServer extends WebSocketServer {
         super(new InetSocketAddress(port));
         this.map = map;
         this.game = new GameFacade(new GamePath(map.path));
+        this.admin = new GameAdminClient(game);
         this.game.addListener(new ConsoleLogListener());
         this.game.addListener(new StatsListener());
     }
@@ -49,7 +51,7 @@ public class GameServer extends WebSocketServer {
             return;
         }
         if (game.getPhase() == GamePhase.OVER) {
-            game.reset();
+            admin.resetGame();
         }
         Team team = players.containsValue(Team.BLUE) ? Team.RED : Team.BLUE;
         players.put(conn, team);
@@ -57,7 +59,7 @@ public class GameServer extends WebSocketServer {
         GameLogger.getInstance().log(team + " joined from " + conn.getRemoteSocketAddress());
 
         if (players.size() == 2) { // R3
-            game.start();
+            admin.startGame();
             GameLogger.getInstance().log("Both players connected - game started");
         }
     }
@@ -70,7 +72,7 @@ public class GameServer extends WebSocketServer {
         }
         GameLogger.getInstance().log(team + " left");
         if (game.getPhase() == GamePhase.RUNNING) { // R4
-            game.abort();
+            admin.abortGame();
             broadcast(Json.GSON.toJson(ServerMessage.info("Opponent disconnected - game over")), players.keySet());
         }
     }

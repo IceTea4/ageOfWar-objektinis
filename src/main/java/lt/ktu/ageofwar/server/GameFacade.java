@@ -8,10 +8,14 @@ import lt.ktu.ageofwar.common.Team;
 //Simplifies access to game operations for the server transport layer.
 //GameFacade -> Game. Kitos klases kreipiasi cia, ne game klase
 public class GameFacade {
+    private final GamePath pathSubsystem;
+    private final TowerDirector towerSubsystem;
     private final Game game;
 
     public GameFacade(GamePath path) {
-        this.game = new Game(path);
+        this.pathSubsystem = path;
+        this.towerSubsystem = new TowerDirector();
+        this.game = new Game(pathSubsystem, new SoldierFactory(), towerSubsystem);
     }
 
     public GamePhase getPhase() {
