@@ -101,18 +101,22 @@ public class Game {
 
     /** R21, R22, R12, R13: builds a tower next to the road on the player's own half. */
     public synchronized boolean buildTower(Team team, TowerType type, double x, double y) {
+        return buildTowerForCommand(team, type, x, y) >= 0;
+    }
+
+    synchronized int buildTowerForCommand(Team team, TowerType type, double x, double y) {
         if (phase != GamePhase.RUNNING || type == null) {
-            return false;
+            return -1;
         }
         Player player = players.get(team);
         if (!player.canAfford(type.cost) || !canPlaceTower(team, x, y)) {
-            return false;
+            return -1;
         }
         player.spend(type.cost);
         Tower tower = towerDirector.construct(createTowerBuilder(type), nextTowerId++, team, x, y);
         towers.add(tower);
         GameLogger.getInstance().log(team + " built " + type + " tower #" + tower.getId());
-        return true;
+        return tower.getId();
     }
 
     /** R25: the tower disappears and half of its price is returned. */
@@ -127,6 +131,34 @@ public class Game {
         return true;
     }
 
+    public synchronized boolean undoBuildTower(Team team, int towerId) {
+        Tower tower = findTower(team, towerId);
+        if (phase != GamePhase.RUNNING || tower == null) {
+            return false;
+        }
+        towers.remove(tower);
+        players.get(team).earn(tower.getType().cost * TOWER_SELL_REFUND);
+        return true;
+    }
+
+    public synchronized boolean undoSellTower(Team team, int towerId, TowerType type,
+                                               double x, double y, TargetingType targeting) {
+        if (phase != GamePhase.RUNNING || type == null || targeting == null
+                || findTower(team, towerId) != null || !canPlaceTower(team, x, y)) {
+            return false;
+        }
+        double refund = type.cost * TOWER_SELL_REFUND;
+        Player player = players.get(team);
+        if (!player.canAfford(refund)) {
+            return false;
+        }
+        player.spend(refund);
+        Tower tower = towerDirector.construct(createTowerBuilder(type), towerId, team, x, y);
+        tower.setTargeting(createStrategy(targeting));
+        towers.add(tower);
+        return true;
+    }
+
     /** R24: swaps the tower's targeting strategy while the game is running. */
     public synchronized boolean setTargeting(Team team, int towerId, TargetingType targeting) {
         Tower tower = findTower(team, towerId);
@@ -136,6 +168,15 @@ public class Game {
         tower.setTargeting(createStrategy(targeting));
         GameLogger.getInstance().log(team + " tower #" + towerId + " now targets " + targeting);
         return true;
+    }
+
+    public synchronized TargetingType getTargeting(Team team, int towerId) {
+        Tower tower = findTower(team, towerId);
+        return tower == null ? null : tower.getTargeting().getType();
+    }
+
+    Tower findTowerForCommand(Team team, int towerId) {
+        return findTower(team, towerId);
     }
 
     private static TargetingStrategy createStrategy(TargetingType targeting) {

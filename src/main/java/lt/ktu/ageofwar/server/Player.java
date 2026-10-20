@@ -19,11 +19,11 @@ public class Player {
         return (int) gold;
     }
 
-    public boolean canAfford(int cost) {
+    public boolean canAfford(double cost) {
         return gold >= cost;
     }
 
-    public void spend(int cost) {
+    public void spend(double cost) {
         gold -= cost;
     }
 

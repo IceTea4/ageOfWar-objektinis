@@ -11,7 +11,7 @@ public final class BuySoldierCommand implements ICommand {
     }
 
     @Override
-    public void execute(Game game, Team team) {
-        game.buySoldier(team, soldierType);
+    public boolean execute(Game game, Team team) {
+        return game.buySoldier(team, soldierType);
     }
 }

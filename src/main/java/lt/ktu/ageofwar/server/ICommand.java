@@ -5,7 +5,15 @@ import lt.ktu.ageofwar.common.Team;
 
 /** Command abstraction for requests received by the game server. */
 public interface ICommand {
-    void execute(Game game, Team team);
+    boolean execute(Game game, Team team);
+
+    default boolean isUndoable() {
+        return false;
+    }
+
+    default boolean undo(Game game, Team team) {
+        return false;
+    }
 
     static ICommand from(ClientCommand command) {
         if (command == null || command.type == null) {
