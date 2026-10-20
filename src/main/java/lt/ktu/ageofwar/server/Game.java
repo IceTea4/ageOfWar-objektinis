@@ -35,8 +35,8 @@ public class Game {
     private final Map<Team, Castle> castles = new EnumMap<>(Team.class);
     private final List<Soldier> soldiers = new ArrayList<>();
     private final List<Tower> towers = new ArrayList<>();
-    private final SoldierCreator soldierFactory = new SoldierFactory();
-    private final TowerDirector towerDirector = new TowerDirector();
+    private final SoldierCreator soldierFactory;
+    private final TowerDirector towerDirector;
     private final List<GameListener> listeners = new ArrayList<>();
     private GamePhase phase;
     private String winner;
@@ -44,7 +44,13 @@ public class Game {
     private int nextTowerId;
 
     public Game(GamePath path) {
+        this(path, new SoldierFactory(), new TowerDirector());
+    }
+
+    public Game(GamePath path, SoldierCreator soldierFactory, TowerDirector towerDirector) {
         this.path = path;
+        this.soldierFactory = soldierFactory;
+        this.towerDirector = towerDirector;
         reset();
     }
 
