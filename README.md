@@ -36,18 +36,3 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | Command | `ICommand` → `BuySoldierCommand`, `BuildTowerCommand`, `CopyTowerCommand`, `SellTowerCommand`, `SetTargetingCommand`; invoker `GameFacade` with per-player undo history (buying soldiers is not undoable) |
 | Adapter | Target `GameMessageCodec`; adapter `GameMessageAdapter`; adaptee `GsonMessageSerializer`; client `GameServer` |
 | Bridge | Abstraction `GameObjectView` → `SoldierView`, `TowerView`, `CastleView`; implementation interface `TeamStyle` → `BlueTeamStyle`, `RedTeamStyle` |
-
-### Prototype
-Existing towers act as prototypes: **Copy** creates a new tower with its own ID while preserving the type and targeting strategy.
-`Game` uses `Tower.deepCopy()` to give the copy its own `PathPoint` position; `shallowCopy()` shares that position, so moving the copy also moves the original.
-
-### Adapter
-The adapter separates server message handling from the Gson-based serializer through `GameMessageCodec`.
-`GameMessageAdapter` exposes two methods, `readCommand()` and `writeMessage()`, and adapts calls to the serializer's three methods: `parseJson()`, `toCommand()`, and `toJson()`.
-
-### Bridge
-Object drawing is separated from team-specific colors, outline colors, and castle symbols, so styles can change independently of the drawing classes.
-`SoldierView`, `TowerView`, and `CastleView` use a `TeamStyle`; blue castles show a square and red castles a circle, with symbols drawn only inside castles.
-
-## Not in the prototype yet
-Tower upgrades, nicer graphics.
