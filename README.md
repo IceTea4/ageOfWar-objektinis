@@ -23,13 +23,15 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 ## Design patterns
 | Pattern | Classes |
 |---|---|
-| Facade | `GameFacade` |
+| Facade | `GameFacade`; clients: `GameServer`, `GameAdminClient`; subsystems: `Game`, `GamePath`, `TowerDirector` |
 | Observer | `GameListener`, `ConsoleLogListener`, `StatsListener` |
 | Singleton (thread safe) | `GameLogger` |
 | Factory Method | `SoldierCreator` ← `SoldierFactory` → `Infantry`, `Archer`, `Knight` |
 | Abstract Factory | `TeamFactory` → `BlueTeamFactory`, `RedTeamFactory`; products `Player`, `Castle`, `Territory` → `Blue*` / `Red*` |
+| Decorator | `SoldierDecorator` → `ShieldedSoldier` → `StrongSoldier` → `FastSoldier`, decorating `Knight` through three composable levels without adding a new `SoldierType` |
 | Strategy | `TargetingStrategy` → `Nearest/Weakest/Strongest/FirstTargetStrategy`, context `Tower` |
 | Builder | `TowerBuilder` → `ArrowTowerBuilder`, `CannonTowerBuilder`; director `TowerDirector`; product `Tower` |
+| Command | `ICommand` → `BuySoldierCommand`, `BuildTowerCommand`, `SellTowerCommand`, `SetTargetingCommand`; invoker `GameFacade` with per-player undo history (buying soldiers is not undoable) |
 
 ## Not in the prototype yet
 Tower upgrades, nicer graphics.
