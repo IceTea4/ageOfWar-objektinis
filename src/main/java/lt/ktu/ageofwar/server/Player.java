@@ -1,15 +1,20 @@
 package lt.ktu.ageofwar.server;
 
+import lt.ktu.ageofwar.common.GameStateDto;
 import lt.ktu.ageofwar.common.Team;
 
-public class Player {
+/** Abstract Factory - AbstractProduct of {@link TeamFactory}. Concrete kinds: {@link BluePlayer}, {@link RedPlayer}. */
+public abstract class Player {
     private final Team team;
     private double gold;
 
-    public Player(Team team, int startGold) {
+    protected Player(Team team, int startGold) {
         this.team = team;
         this.gold = startGold;
     }
+
+    /** Writes the gold into the snapshot field that belongs to this player's team. */
+    public abstract void writeTo(GameStateDto dto);
 
     public Team getTeam() {
         return team;
