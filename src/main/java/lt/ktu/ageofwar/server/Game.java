@@ -33,10 +33,11 @@ public class Game {
     private final GamePath path;
     private final Map<Team, Player> players = new EnumMap<>(Team.class);
     private final Map<Team, Castle> castles = new EnumMap<>(Team.class);
+    private final Map<Team, Territory> territories = new EnumMap<>(Team.class);
     private final List<Soldier> soldiers = new ArrayList<>();
     private final List<Tower> towers = new ArrayList<>();
-    private final SoldierCreator soldierFactory = new SoldierFactory();
-    private final TowerDirector towerDirector = new TowerDirector();
+    private final SoldierCreator soldierFactory;
+    private final TowerDirector towerDirector;
     private final List<GameListener> listeners = new ArrayList<>();
     private GamePhase phase;
     private String winner;
@@ -44,7 +45,13 @@ public class Game {
     private int nextTowerId;
 
     public Game(GamePath path) {
+        this(path, new SoldierFactory(), new TowerDirector());
+    }
+
+    public Game(GamePath path, SoldierCreator soldierFactory, TowerDirector towerDirector) {
         this.path = path;
+        this.soldierFactory = soldierFactory;
+        this.towerDirector = towerDirector;
         reset();
     }
 
@@ -55,8 +62,10 @@ public class Game {
     /** Back to the lobby with fresh, symmetric starting conditions (R5, R9, R31). */
     public synchronized void reset() {
         for (Team team : Team.values()) {
-            players.put(team, new Player(team, START_GOLD));
-            castles.put(team, new Castle(team, CASTLE_HP));
+            TeamFactory factory = createTeamFactory(team);
+            players.put(team, factory.createPlayer(START_GOLD));
+            castles.put(team, factory.createCastle(CASTLE_HP));
+            territories.put(team, factory.createTerritory());
         }
         soldiers.clear();
         towers.clear();
@@ -95,35 +104,39 @@ public class Game {
 
     /** R21, R22, R12, R13: builds a tower next to the road on the player's own half. */
     public synchronized boolean buildTower(Team team, TowerType type, double x, double y) {
+        return buildTowerForCommand(team, type, x, y) >= 0;
+    }
+
+    synchronized int buildTowerForCommand(Team team, TowerType type, double x, double y) {
         if (phase != GamePhase.RUNNING || type == null) {
-            return false;
+            return -1;
         }
         Player player = players.get(team);
         if (!player.canAfford(type.cost) || !canPlaceTower(team, x, y)) {
-            return false;
+            return -1;
         }
         player.spend(type.cost);
         Tower tower = towerDirector.construct(createTowerBuilder(type), nextTowerId++, team, x, y);
         towers.add(tower);
         GameLogger.getInstance().log(team + " built " + type + " tower #" + tower.getId());
-        return true;
+        return tower.getId();
     }
 
-    public synchronized boolean copyTower(Team team, int towerId, double x, double y) {
+    synchronized int copyTowerForCommand(Team team, int towerId, double x, double y) {
         Tower original = findTower(team, towerId);
         if (phase != GamePhase.RUNNING || original == null) {
-            return false;
+            return -1;
         }
         Player player = players.get(team);
         if (!player.canAfford(original.getType().cost) || !canPlaceTower(team, x, y)) {
-            return false;
+            return -1;
         }
         Tower copy = original.deepCopy(nextTowerId++);
         copy.setPosition(x, y);
         player.spend(copy.getType().cost);
         towers.add(copy);
         GameLogger.getInstance().log(team + " copied tower #" + towerId + " as #" + copy.getId());
-        return true;
+        return copy.getId();
     }
 
     /** R25: the tower disappears and half of its price is returned. */
@@ -138,6 +151,34 @@ public class Game {
         return true;
     }
 
+    public synchronized boolean undoBuildTower(Team team, int towerId) {
+        Tower tower = findTower(team, towerId);
+        if (phase != GamePhase.RUNNING || tower == null) {
+            return false;
+        }
+        towers.remove(tower);
+        players.get(team).earn(tower.getType().cost * TOWER_SELL_REFUND);
+        return true;
+    }
+
+    public synchronized boolean undoSellTower(Team team, int towerId, TowerType type,
+                                               double x, double y, TargetingType targeting) {
+        if (phase != GamePhase.RUNNING || type == null || targeting == null
+                || findTower(team, towerId) != null || !canPlaceTower(team, x, y)) {
+            return false;
+        }
+        double refund = type.cost * TOWER_SELL_REFUND;
+        Player player = players.get(team);
+        if (!player.canAfford(refund)) {
+            return false;
+        }
+        player.spend(refund);
+        Tower tower = towerDirector.construct(createTowerBuilder(type), towerId, team, x, y);
+        tower.setTargeting(createStrategy(targeting));
+        towers.add(tower);
+        return true;
+    }
+
     /** R24: swaps the tower's targeting strategy while the game is running. */
     public synchronized boolean setTargeting(Team team, int towerId, TargetingType targeting) {
         Tower tower = findTower(team, towerId);
@@ -149,6 +190,15 @@ public class Game {
         return true;
     }
 
+    public synchronized TargetingType getTargeting(Team team, int towerId) {
+        Tower tower = findTower(team, towerId);
+        return tower == null ? null : tower.getTargeting().getType();
+    }
+
+    Tower findTowerForCommand(Team team, int towerId) {
+        return findTower(team, towerId);
+    }
+
     private static TargetingStrategy createStrategy(TargetingType targeting) {
         return switch (targeting) {
             case NEAREST -> new NearestTargetStrategy();
@@ -158,14 +208,19 @@ public class Game {
         };
     }
 
+    private static TeamFactory createTeamFactory(Team team) {
+        return switch (team) {
+            case BLUE -> new BlueTeamFactory();
+            case RED -> new RedTeamFactory();
+        };
+    }
+
     private boolean canPlaceTower(Team team, double x, double y) {
         if (!Double.isFinite(x) || !Double.isFinite(y)) {
             return false;
         }
         GamePath.Projection road = path.project(x, y);
-        // BLUE owns the half of the road next to its castle (the start), RED the other half.
-        double fromOwnCastle = team == Team.BLUE ? road.progress() : path.length() - road.progress();
-        if (fromOwnCastle > path.length() / 2) {
+        if (!territories.get(team).contains(path, road.progress())) {
             return false;
         }
         if (road.distanceFromRoad() < MIN_TOWER_ROAD_DISTANCE || road.distanceFromRoad() > MAX_TOWER_ROAD_DISTANCE) {
@@ -225,7 +280,7 @@ public class Game {
             double distanceToEnemy = enemyProgress - soldier.getProgress();
             if (enemy != null && distanceToEnemy <= soldier.getType().range) {
                 if (soldier.tryAttack()) {
-                    enemy.takeDamage(soldier.getType().damage);
+                    enemy.takeDamage(soldier.getDamage());
                     if (!enemy.isAlive()) {
                         players.get(soldier.getTeam()).earn(enemy.getType().goldValue); // R11
                         notifySoldierKilled(soldier.getTeam(), enemy.getType());
@@ -238,7 +293,7 @@ public class Game {
             if (soldier.getProgress() >= path.length()) {
                 if (soldier.tryAttack()) {
                     Castle enemyCastle = castles.get(soldier.getTeam().opponent());
-                    enemyCastle.takeDamage(soldier.getType().damage);
+                    enemyCastle.takeDamage(soldier.getDamage());
                     notifyCastleDamage(enemyCastle.getTeam(), Math.max(0, enemyCastle.getHp()));
                 }
                 continue;
@@ -250,7 +305,7 @@ public class Game {
             if (ally != null) {
                 limit = Math.min(limit, ally.getProgress() - SOLDIER_SPACING);
             }
-            double next = Math.min(soldier.getProgress() + soldier.getType().speed * dt, limit);
+            double next = Math.min(soldier.getProgress() + soldier.getSpeed() * dt, limit);
             if (next > soldier.getProgress()) {
                 soldier.setProgress(next);
             }
@@ -271,7 +326,7 @@ public class Game {
 
     /** BLUE walks from the start of the road, RED from the end (R17). */
     private void updatePosition(Soldier soldier) {
-        double distance = soldier.getTeam() == Team.BLUE ? soldier.getProgress() : path.length() - soldier.getProgress();
+        double distance = castles.get(soldier.getTeam()).roadDistance(path, soldier.getProgress());
         PathPoint p = path.pointAt(distance);
         soldier.setPosition(p.x, p.y);
     }
@@ -322,10 +377,10 @@ public class Game {
         GameStateDto dto = new GameStateDto();
         dto.phase = phase;
         dto.winner = winner;
-        dto.blueGold = players.get(Team.BLUE).getGold();
-        dto.redGold = players.get(Team.RED).getGold();
-        dto.blueCastleHp = Math.max(0, castles.get(Team.BLUE).getHp());
-        dto.redCastleHp = Math.max(0, castles.get(Team.RED).getHp());
+        for (Team team : Team.values()) {
+            players.get(team).writeTo(dto);
+            castles.get(team).writeTo(dto);
+        }
         for (Soldier s : soldiers) {
             SoldierDto sd = new SoldierDto();
             sd.id = s.getId();

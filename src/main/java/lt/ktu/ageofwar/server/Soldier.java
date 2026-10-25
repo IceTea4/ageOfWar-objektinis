@@ -39,6 +39,14 @@ public abstract class Soldier {
         return hp;
     }
 
+    public int getDamage() {
+        return type.damage;
+    }
+
+    public double getSpeed() {
+        return type.speed;
+    }
+
     public double getProgress() {
         return progress;
     }
@@ -62,7 +70,8 @@ public abstract class Soldier {
 
     /** True if this soldier walks in front of {@code other} (both on the same team). */
     public boolean isAheadOf(Soldier other) {
-        return progress > other.progress || (progress == other.progress && id < other.id);
+        return getProgress() > other.getProgress()
+                || (getProgress() == other.getProgress() && getId() < other.getId());
     }
 
     public boolean isAlive() {

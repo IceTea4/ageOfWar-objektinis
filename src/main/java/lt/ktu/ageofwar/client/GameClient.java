@@ -81,4 +81,10 @@ public class GameClient extends WebSocketClient {
             send(Json.GSON.toJson(ClientCommand.setTargeting(towerId, targeting)));
         }
     }
+
+    public void undo() {
+        if (isOpen()) {
+            send(Json.GSON.toJson(ClientCommand.undo()));
+        }
+    }
 }
