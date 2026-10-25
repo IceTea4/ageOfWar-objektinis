@@ -23,6 +23,7 @@ public interface ICommand {
         return switch (command.type) {
             case ClientCommand.BUY_SOLDIER -> new BuySoldierCommand(command.soldierType);
             case ClientCommand.BUILD_TOWER -> new BuildTowerCommand(command.towerType, command.x, command.y);
+            case ClientCommand.COPY_TOWER -> new CopyTowerCommand(command.towerId, command.x, command.y);
             case ClientCommand.SELL_TOWER -> new SellTowerCommand(command.towerId);
             case ClientCommand.SET_TARGETING -> new SetTargetingCommand(command.towerId, command.targeting);
             default -> null;

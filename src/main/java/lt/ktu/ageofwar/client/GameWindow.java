@@ -73,6 +73,12 @@ public class GameWindow extends JFrame {
         });
         towerShop.add(sell);
 
+        JButton copy = new JButton("Copy");
+        copy.setFocusable(false);
+        copy.setEnabled(false);
+        copy.addActionListener(event -> gamePanel.startCopying());
+        towerShop.add(copy);
+
         JButton undo = new JButton("Undo");
         undo.setFocusable(false);
         undo.addActionListener(e -> client.undo());
@@ -81,6 +87,7 @@ public class GameWindow extends JFrame {
         gamePanel.setOnTowerSelected(tower -> {
             targeting.setEnabled(tower != null);
             sell.setEnabled(tower != null);
+            copy.setEnabled(tower != null);
             if (tower != null) {
                 updatingTargeting = true;
                 targeting.setSelectedItem(tower.targeting);

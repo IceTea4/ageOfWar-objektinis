@@ -70,6 +70,12 @@ public class GameClient extends WebSocketClient {
         }
     }
 
+    public void copyTower(int towerId, double x, double y) {
+        if (isOpen()) {
+            send(Json.GSON.toJson(ClientCommand.copyTower(towerId, x, y)));
+        }
+    }
+
     public void setTargeting(int towerId, TargetingType targeting) {
         if (isOpen()) {
             send(Json.GSON.toJson(ClientCommand.setTargeting(towerId, targeting)));

@@ -6,6 +6,7 @@ public class ClientCommand {
     public static final String BUILD_TOWER = "BUILD_TOWER";
     public static final String SELL_TOWER = "SELL_TOWER";
     public static final String SET_TARGETING = "SET_TARGETING";
+    public static final String COPY_TOWER = "COPY_TOWER";
     public static final String UNDO = "UNDO";
 
     public String type;
@@ -37,6 +38,15 @@ public class ClientCommand {
         c.type = SELL_TOWER;
         c.towerId = towerId;
         return c;
+    }
+
+    public static ClientCommand copyTower(int towerId, double x, double y) {
+        ClientCommand command = new ClientCommand();
+        command.type = COPY_TOWER;
+        command.towerId = towerId;
+        command.x = x;
+        command.y = y;
+        return command;
     }
 
     public static ClientCommand setTargeting(int towerId, TargetingType targeting) {

@@ -1,6 +1,7 @@
 package lt.ktu.ageofwar.server;
 
 import lt.ktu.ageofwar.common.Team;
+import lt.ktu.ageofwar.common.PathPoint;
 import lt.ktu.ageofwar.common.TowerType;
 
 import java.util.ArrayList;
@@ -14,17 +15,19 @@ public class Tower {
     private final int id;
     private final Team team;
     private final TowerType type;
-    private final double x;
-    private final double y;
+    private final PathPoint position;
     private TargetingStrategy targeting;
     private double reloadTimer;
 
     public Tower(int id, Team team, TowerType type, double x, double y, TargetingStrategy targeting) {
+        this(id, team, type, new PathPoint(x, y), targeting);
+    }
+
+    private Tower(int id, Team team, TowerType type, PathPoint position, TargetingStrategy targeting) {
         this.id = id;
         this.team = team;
         this.type = type;
-        this.x = x;
-        this.y = y;
+        this.position = position;
         this.targeting = targeting;
     }
 
@@ -41,11 +44,24 @@ public class Tower {
     }
 
     public double getX() {
-        return x;
+        return position.x;
     }
 
     public double getY() {
-        return y;
+        return position.y;
+    }
+
+    public void setPosition(double x, double y) {
+        position.x = x;
+        position.y = y;
+    }
+
+    public Tower shallowCopy(int newId) {
+        return new Tower(newId, team, type, position, targeting);
+    }
+
+    public Tower deepCopy(int newId) {
+        return new Tower(newId, team, type, new PathPoint(position.x, position.y), targeting);
     }
 
     public TargetingStrategy getTargeting() {
@@ -58,7 +74,7 @@ public class Tower {
     }
 
     public double distanceTo(Soldier soldier) {
-        return Math.hypot(soldier.getX() - x, soldier.getY() - y);
+        return Math.hypot(soldier.getX() - position.x, soldier.getY() - position.y);
     }
 
     /** R29: Euclidean distance between tower and soldier is compared with the tower range. */

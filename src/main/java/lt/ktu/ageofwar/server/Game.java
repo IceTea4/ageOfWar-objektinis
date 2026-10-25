@@ -122,6 +122,23 @@ public class Game {
         return tower.getId();
     }
 
+    synchronized int copyTowerForCommand(Team team, int towerId, double x, double y) {
+        Tower original = findTower(team, towerId);
+        if (phase != GamePhase.RUNNING || original == null) {
+            return -1;
+        }
+        Player player = players.get(team);
+        if (!player.canAfford(original.getType().cost) || !canPlaceTower(team, x, y)) {
+            return -1;
+        }
+        Tower copy = original.deepCopy(nextTowerId++);
+        copy.setPosition(x, y);
+        player.spend(copy.getType().cost);
+        towers.add(copy);
+        GameLogger.getInstance().log(team + " copied tower #" + towerId + " as #" + copy.getId());
+        return copy.getId();
+    }
+
     /** R25: the tower disappears and half of its price is returned. */
     public synchronized boolean sellTower(Team team, int towerId) {
         Tower tower = findTower(team, towerId);
@@ -199,6 +216,9 @@ public class Game {
     }
 
     private boolean canPlaceTower(Team team, double x, double y) {
+        if (!Double.isFinite(x) || !Double.isFinite(y)) {
+            return false;
+        }
         GamePath.Projection road = path.project(x, y);
         if (!territories.get(team).contains(path, road.progress())) {
             return false;
