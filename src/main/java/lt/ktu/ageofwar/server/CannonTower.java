@@ -46,4 +46,9 @@ public final class CannonTower extends Tower {
     protected Tower copyWith(int newId, PathPoint position) {
         return new CannonTower(newId, getTeam(), position, getTargeting());
     }
+
+    @Override
+    public void accept(GameObjectVisitor visitor) {
+        visitor.visitCannonTower(this);
+    }
 }

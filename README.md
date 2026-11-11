@@ -39,6 +39,7 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | Chain of Responsibility | Handler `PlacementCheck` → `GameRunningCheck` → `CoordinatesCheck` → `GoldCheck` → `TerritoryCheck` → `RoadDistanceCheck` → `TowerOverlapCheck`; request `PlacementRequest`; client `Game` (building, copying and undoing a sale of a tower). The server log names the check that rejected a placement |
 | Template Method | Abstract class `Tower`, final template method `fire()` (reloaded? → choose target → `hit()` → start reload); final concrete classes `ArrowTower` (hits one soldier) and `CannonTower` (also splashes enemies within 40 px for half damage). The "choose target" step uses the Strategy pattern |
 | State | Interface `GameState` → `WaitingState`, `CountdownState`, `RunningState`, `OverState`; context `Game` hands `start()`, `tick()` and `abort()` to its current state, and the states switch to the next one themselves (diagram below). The server log prints every transition |
+| Visitor | Visitor `GameObjectVisitor` (`visitSoldier`, `visitArrowTower`, `visitCannonTower`, `visitCastle`) → `SnapshotVisitor` (builds the state sent to players every tick), `SoldierCountVisitor` (100-soldier limit), `TeamSummaryVisitor` (end-of-match summary in the server log); elements implement `MapObject.accept()` (`Soldier`, `ArrowTower`, `CannonTower`, `Castle`); object structure `Game.visitAll()` |
 
 ### State diagram
 

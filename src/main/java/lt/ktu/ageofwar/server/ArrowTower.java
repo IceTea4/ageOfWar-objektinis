@@ -26,4 +26,9 @@ public final class ArrowTower extends Tower {
     protected Tower copyWith(int newId, PathPoint position) {
         return new ArrowTower(newId, getTeam(), position, getTargeting());
     }
+
+    @Override
+    public void accept(GameObjectVisitor visitor) {
+        visitor.visitArrowTower(this);
+    }
 }
