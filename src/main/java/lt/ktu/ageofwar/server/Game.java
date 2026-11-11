@@ -42,7 +42,8 @@ public class Game {
     private final List<GameListener> listeners = new ArrayList<>();
     /** Chain of Responsibility: every tower placement must get past all of these checks, in this order. */
     private final PlacementCheck placementChain = createPlacementChain();
-    private GamePhase phase;
+    /** State: the current phase of the match; it decides what start/tick/abort do and when to move on. */
+    private GameState state;
     private String winner;
     private int nextSoldierId;
     private int nextTowerId;
@@ -59,11 +60,35 @@ public class Game {
     }
 
     public synchronized GamePhase getPhase() {
-        return phase;
+        return state.phase();
     }
 
-    /** Back to the lobby with fresh, symmetric starting conditions (R5, R9, R31). */
+    /** Back to the lobby with fresh, symmetric starting conditions (R5, R9, R31) - from any state. */
     public synchronized void reset() {
+        prepareNewMatch();
+        changeState(new WaitingState());
+    }
+
+    /** Both players are in; what happens depends on the current state. */
+    public synchronized void start() {
+        state.start(this);
+    }
+
+    /** A player left (R4); what happens depends on the current state. */
+    public synchronized void abort() {
+        state.abort(this);
+    }
+
+    /** Called only by the states: switches to the next state. */
+    void changeState(GameState next) {
+        if (state != null) {
+            GameLogger.getInstance().log("Game state: " + state.phase() + " -> " + next.phase());
+        }
+        state = next;
+    }
+
+    /** Fresh, symmetric starting conditions (R5, R9, R31); does not change the state. */
+    void prepareNewMatch() {
         for (Team team : Team.values()) {
             TeamFactory factory = createTeamFactory(team);
             players.put(team, factory.createPlayer(START_GOLD));
@@ -75,23 +100,11 @@ public class Game {
         nextSoldierId = 1;
         nextTowerId = 1;
         winner = null;
-        phase = GamePhase.WAITING;
-    }
-
-    public synchronized void start() {
-        reset();
-        phase = GamePhase.RUNNING;
-        notifyGameStarted();
-    }
-
-    /** Ends the game without a winner, e.g. when a player disconnects (R4). */
-    public synchronized void abort() {
-        phase = GamePhase.OVER;
     }
 
     /** R12, R13, R17, R20, R38: invalid purchases are ignored and change nothing. */
     public synchronized boolean buySoldier(Team team, SoldierType type) {
-        if (phase != GamePhase.RUNNING || type == null) {
+        if (!state.allowsPlayerActions() ||type == null) {
             return false;
         }
         Player player = players.get(team);
@@ -139,7 +152,7 @@ public class Game {
     /** R25: the tower disappears and half of its price is returned. */
     public synchronized boolean sellTower(Team team, int towerId) {
         Tower tower = findTower(team, towerId);
-        if (phase != GamePhase.RUNNING || tower == null) {
+        if (!state.allowsPlayerActions() ||tower == null) {
             return false;
         }
         towers.remove(tower);
@@ -150,7 +163,7 @@ public class Game {
 
     public synchronized boolean undoBuildTower(Team team, int towerId) {
         Tower tower = findTower(team, towerId);
-        if (phase != GamePhase.RUNNING || tower == null) {
+        if (!state.allowsPlayerActions() ||tower == null) {
             return false;
         }
         towers.remove(tower);
@@ -177,7 +190,7 @@ public class Game {
     /** R24: swaps the tower's targeting strategy while the game is running. */
     public synchronized boolean setTargeting(Team team, int towerId, TargetingType targeting) {
         Tower tower = findTower(team, towerId);
-        if (phase != GamePhase.RUNNING || tower == null || targeting == null) {
+        if (!state.allowsPlayerActions() ||tower == null || targeting == null) {
             return false;
         }
         tower.setTargeting(createStrategy(targeting));
@@ -223,7 +236,7 @@ public class Game {
 
     /** R12, R13, R21, R22: hands the request to the first check; it travels along the chain until a check rejects it. */
     private boolean canPlaceTower(Team team, double x, double y, double cost) {
-        PlacementRequest request = new PlacementRequest(team, x, y, cost, phase, players.get(team),
+        PlacementRequest request = new PlacementRequest(team, x, y, cost, state.phase(), players.get(team),
                 territories.get(team), path, Collections.unmodifiableList(towers));
         return placementChain.check(request);
     }
@@ -237,10 +250,13 @@ public class Game {
         return null;
     }
 
+    /** One step of the server game loop; what happens depends on the current state. */
     public synchronized void tick(double dt) {
-        if (phase != GamePhase.RUNNING) {
-            return;
-        }
+        state.tick(this, dt);
+    }
+
+    /** Called only by {@link RunningState}: gold, soldiers and towers move on by dt seconds. */
+    void simulate(double dt) {
         for (Player player : players.values()) {
             player.earn(GOLD_PER_SECOND * dt);
         }
@@ -250,7 +266,6 @@ public class Game {
         }
         updateTowers(dt);
         soldiers.removeIf(s -> !s.isAlive());
-        checkGameOver();
     }
 
     public synchronized void addListener(GameListener listener) {
@@ -357,20 +372,26 @@ public class Game {
         return count;
     }
 
-    /** R33, R34. */
-    private void checkGameOver() {
+    /** R33, R34: "BLUE", "RED" or "DRAW" once a castle is destroyed, otherwise null. */
+    String findWinner() {
         boolean blueDestroyed = castles.get(Team.BLUE).isDestroyed();
         boolean redDestroyed = castles.get(Team.RED).isDestroyed();
-        if (blueDestroyed || redDestroyed) {
-            phase = GamePhase.OVER;
-            winner = blueDestroyed && redDestroyed ? "DRAW" : blueDestroyed ? Team.RED.name() : Team.BLUE.name();
-            notifyGameOver(winner);
+        if (!blueDestroyed && !redDestroyed) {
+            return null;
         }
+        return blueDestroyed && redDestroyed ? "DRAW" : blueDestroyed ? Team.RED.name() : Team.BLUE.name();
+    }
+
+    /** Called only by {@link RunningState} when it hands over to {@link OverState}. */
+    void declareWinner(String winner) {
+        this.winner = winner;
+        notifyGameOver(winner);
     }
 
     public synchronized GameStateDto snapshot() {
         GameStateDto dto = new GameStateDto();
-        dto.phase = phase;
+        dto.phase = state.phase();
+        dto.countdown = state.secondsUntilStart();
         dto.winner = winner;
         for (Team team : Team.values()) {
             players.get(team).writeTo(dto);
@@ -399,7 +420,8 @@ public class Game {
         }
         return dto;
     }
-    private void notifyGameStarted() {
+    /** Called by {@link CountdownState} when the match actually begins. */
+    void notifyGameStarted() {
         for (GameListener listener : listeners) {
             listener.onGameStarted();
         }

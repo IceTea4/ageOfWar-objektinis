@@ -38,6 +38,30 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | Bridge | Abstraction `GameObjectView` → `SoldierView`, `TowerView`, `CastleView`; implementation interface `TeamStyle` → `BlueTeamStyle`, `RedTeamStyle` |
 | Chain of Responsibility | Handler `PlacementCheck` → `GameRunningCheck` → `CoordinatesCheck` → `GoldCheck` → `TerritoryCheck` → `RoadDistanceCheck` → `TowerOverlapCheck`; request `PlacementRequest`; client `Game` (building, copying and undoing a sale of a tower). The server log names the check that rejected a placement |
 | Template Method | Abstract class `Tower`, final template method `fire()` (reloaded? → choose target → `hit()` → start reload); final concrete classes `ArrowTower` (hits one soldier) and `CannonTower` (also splashes enemies within 40 px for half damage). The "choose target" step uses the Strategy pattern |
+| State | Interface `GameState` → `WaitingState`, `CountdownState`, `RunningState`, `OverState`; context `Game` hands `start()`, `tick()` and `abort()` to its current state, and the states switch to the next one themselves (diagram below). The server log prints every transition |
+
+### State diagram
+
+```mermaid
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting --> Countdown : start() - second player joined
+    Countdown --> Running : tick() - 3 s have passed
+    Countdown --> Over : abort() - a player left
+    Running --> Over : tick() - a castle was destroyed
+    Running --> Over : abort() - a player left
+    Over --> Countdown : start() - rematch
+    Over --> Waiting : reset() - new player joins after the game ended
+```
+
+| State | Players can buy / build | Time moves (gold, soldiers, towers) | Shown to players |
+|---|---|---|---|
+| Waiting | no | no | "Waiting for the second player..." |
+| Countdown | no | no | "Starting in 3... 2... 1..." |
+| Running | yes | yes | the game |
+| Over | no | no | "You win!" / "You lose!" / "Draw!" |
+
+**State vs Strategy:** both swap an object to change behaviour. With Strategy the *client* chooses the object (the player picks a tower's targeting) and it never changes by itself. With State the *states* choose the next state themselves when something happens (countdown ends, castle falls, player leaves); `Game` never decides which state comes next.
 
 ## Not in the prototype yet
 Tower upgrades, nicer graphics.
