@@ -7,8 +7,16 @@ import lt.ktu.ageofwar.common.TowerType;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Defensive tower next to the road (R21-R25). Strategy context: delegates target choice to {@link TargetingStrategy}. */
-public class Tower {
+/**
+ * Defensive tower next to the road (R21-R25).
+ * <p>
+ * Template Method - AbstractClass: {@link #fire(List)} fixes the order of one shot
+ * (reloaded? -> choose target -> hit -> start reloading). Every tower follows it; the concrete
+ * towers ({@link ArrowTower}, {@link CannonTower}) only decide how the {@link #hit} step works.
+ * <p>
+ * Strategy context: the "choose target" step delegates to a swappable {@link TargetingStrategy}.
+ */
+public abstract class Tower {
     /** Half of the tower's square side, used for placement and overlap checks. */
     public static final double RADIUS = 15;
 
@@ -19,11 +27,7 @@ public class Tower {
     private TargetingStrategy targeting;
     private double reloadTimer;
 
-    public Tower(int id, Team team, TowerType type, double x, double y, TargetingStrategy targeting) {
-        this(id, team, type, new PathPoint(x, y), targeting);
-    }
-
-    private Tower(int id, Team team, TowerType type, PathPoint position, TargetingStrategy targeting) {
+    protected Tower(int id, Team team, TowerType type, PathPoint position, TargetingStrategy targeting) {
         this.id = id;
         this.team = team;
         this.type = type;
@@ -56,13 +60,18 @@ public class Tower {
         position.y = y;
     }
 
+    /** Prototype: the copy shares this tower's position object. */
     public Tower shallowCopy(int newId) {
-        return new Tower(newId, team, type, position, targeting);
+        return copyWith(newId, position);
     }
 
+    /** Prototype: the copy gets its own position object. */
     public Tower deepCopy(int newId) {
-        return new Tower(newId, team, type, new PathPoint(position.x, position.y), targeting);
+        return copyWith(newId, new PathPoint(position.x, position.y));
     }
+
+    /** Each concrete tower creates a copy of its own class. */
+    protected abstract Tower copyWith(int newId, PathPoint position);
 
     public TargetingStrategy getTargeting() {
         return targeting;
@@ -86,28 +95,51 @@ public class Tower {
         reloadTimer = Math.max(0, reloadTimer - dt);
     }
 
-    /** Filters the enemies the tower can reach and lets the current strategy choose one. */
-    public Soldier chooseTarget(List<Soldier> enemies) {
+    /**
+     * Template method (R23): one shot, always in the same order. It is final so no tower
+     * can change the order - a concrete tower only fills in {@link #hit}.
+     *
+     * @return every soldier damaged by this shot (empty if the tower did not shoot)
+     */
+    public final List<Soldier> fire(List<Soldier> soldiers) {
+        if (!isReloaded()) {
+            return List.of();
+        }
+        Soldier target = chooseTarget(soldiers);
+        if (target == null) {
+            return List.of();
+        }
+        List<Soldier> damaged = hit(target, soldiers);
+        startReload();
+        return damaged;
+    }
+
+    /** Step 1 (same for every tower): shoots once every 1 / fireRate seconds. */
+    private boolean isReloaded() {
+        return reloadTimer <= 0;
+    }
+
+    /** Step 2 (same for every tower): filters the enemies in range and lets the current strategy choose one. */
+    public Soldier chooseTarget(List<Soldier> soldiers) {
+        return targeting.selectTarget(this, enemiesInRange(soldiers));
+    }
+
+    /** Step 3 (different for each tower): damages the target and returns every soldier that was damaged. */
+    protected abstract List<Soldier> hit(Soldier target, List<Soldier> soldiers);
+
+    /** Step 4 (same for every tower). */
+    private void startReload() {
+        reloadTimer = 1.0 / type.fireRate;
+    }
+
+    /** Living enemy soldiers this tower can reach. */
+    protected List<Soldier> enemiesInRange(List<Soldier> soldiers) {
         List<Soldier> inRange = new ArrayList<>();
-        for (Soldier s : enemies) {
+        for (Soldier s : soldiers) {
             if (s.getTeam() != team && s.isAlive() && inRange(s)) {
                 inRange.add(s);
             }
         }
-        return targeting.selectTarget(this, inRange);
-    }
-
-    /** R23: shoots once every 1 / fireRate seconds. Returns the soldier that was hit, or null. */
-    public Soldier fire(List<Soldier> enemies) {
-        if (reloadTimer > 0) {
-            return null;
-        }
-        Soldier target = chooseTarget(enemies);
-        if (target == null) {
-            return null;
-        }
-        target.takeDamage(type.damage);
-        reloadTimer = 1.0 / type.fireRate;
-        return target;
+        return inRange;
     }
 }

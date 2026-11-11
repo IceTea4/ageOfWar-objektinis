@@ -48,6 +48,9 @@ public abstract class TowerBuilder {
         if (type == null || targeting == null) {
             throw new IllegalStateException("Tower needs a weapon and targeting");
         }
-        return new Tower(id, team, type, x, y, targeting);
+        return createTower(id, team, x, y, targeting);
     }
+
+    /** Each concrete builder creates its own kind of tower ({@link ArrowTower} or {@link CannonTower}). */
+    protected abstract Tower createTower(int id, Team team, double x, double y, TargetingStrategy targeting);
 }

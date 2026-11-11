@@ -306,14 +306,15 @@ public class Game {
         }
     }
 
-    /** R23: every tower shoots the enemy picked by its targeting strategy. */
+    /** R23: every tower shoots the enemy picked by its targeting strategy (a cannon can hit several). */
     private void updateTowers(double dt) {
         for (Tower tower : towers) {
             tower.reload(dt);
-            Soldier hit = tower.fire(soldiers);
-            if (hit != null && !hit.isAlive()) {
-                players.get(tower.getTeam()).earn(hit.getType().goldValue); // R11
-                notifySoldierKilled(tower.getTeam(), hit.getType());
+            for (Soldier hit : tower.fire(soldiers)) {
+                if (!hit.isAlive()) {
+                    players.get(tower.getTeam()).earn(hit.getType().goldValue); // R11
+                    notifySoldierKilled(tower.getTeam(), hit.getType());
+                }
             }
         }
     }
