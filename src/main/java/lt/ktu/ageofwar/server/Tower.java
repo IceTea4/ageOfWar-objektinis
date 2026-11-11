@@ -16,7 +16,7 @@ import java.util.List;
  * <p>
  * Strategy context: the "choose target" step delegates to a swappable {@link TargetingStrategy}.
  */
-public abstract class Tower {
+public abstract class Tower implements MapObject {
     /** Half of the tower's square side, used for placement and overlap checks. */
     public static final double RADIUS = 15;
 

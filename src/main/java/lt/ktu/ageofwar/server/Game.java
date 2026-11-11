@@ -3,11 +3,9 @@ package lt.ktu.ageofwar.server;
 import lt.ktu.ageofwar.common.GamePhase;
 import lt.ktu.ageofwar.common.GameStateDto;
 import lt.ktu.ageofwar.common.PathPoint;
-import lt.ktu.ageofwar.common.SoldierDto;
 import lt.ktu.ageofwar.common.SoldierType;
 import lt.ktu.ageofwar.common.TargetingType;
 import lt.ktu.ageofwar.common.Team;
-import lt.ktu.ageofwar.common.TowerDto;
 import lt.ktu.ageofwar.common.TowerType;
 
 import java.util.ArrayList;
@@ -363,13 +361,22 @@ public class Game {
     }
 
     private int countSoldiers(Team team) {
-        int count = 0;
-        for (Soldier s : soldiers) {
-            if (s.getTeam() == team) {
-                count++;
-            }
+        SoldierCountVisitor counter = new SoldierCountVisitor(team);
+        visitAll(counter);
+        return counter.getCount();
+    }
+
+    /** Visitor - ObjectStructure: shows the visitor every castle, tower and soldier on the map. */
+    public synchronized void visitAll(GameObjectVisitor visitor) {
+        for (Team team : Team.values()) {
+            castles.get(team).accept(visitor);
         }
-        return count;
+        for (Tower tower : towers) {
+            tower.accept(visitor);
+        }
+        for (Soldier soldier : soldiers) {
+            soldier.accept(visitor);
+        }
     }
 
     /** R33, R34: "BLUE", "RED" or "DRAW" once a castle is destroyed, otherwise null. */
@@ -385,6 +392,9 @@ public class Game {
     /** Called only by {@link RunningState} when it hands over to {@link OverState}. */
     void declareWinner(String winner) {
         this.winner = winner;
+        TeamSummaryVisitor summary = new TeamSummaryVisitor();
+        visitAll(summary);
+        GameLogger.getInstance().log(summary.summary());
         notifyGameOver(winner);
     }
 
@@ -395,29 +405,8 @@ public class Game {
         dto.winner = winner;
         for (Team team : Team.values()) {
             players.get(team).writeTo(dto);
-            castles.get(team).writeTo(dto);
         }
-        for (Soldier s : soldiers) {
-            SoldierDto sd = new SoldierDto();
-            sd.id = s.getId();
-            sd.team = s.getTeam();
-            sd.type = s.getType();
-            sd.x = s.getX();
-            sd.y = s.getY();
-            sd.hp = s.getHp();
-            sd.maxHp = s.getType().hp;
-            dto.soldiers.add(sd);
-        }
-        for (Tower t : towers) {
-            TowerDto td = new TowerDto();
-            td.id = t.getId();
-            td.team = t.getTeam();
-            td.type = t.getType();
-            td.x = t.getX();
-            td.y = t.getY();
-            td.targeting = t.getTargeting().getType();
-            dto.towers.add(td);
-        }
+        visitAll(new SnapshotVisitor(dto));
         return dto;
     }
     /** Called by {@link CountdownState} when the match actually begins. */

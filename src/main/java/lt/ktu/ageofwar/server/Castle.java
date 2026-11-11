@@ -4,7 +4,7 @@ import lt.ktu.ageofwar.common.GameStateDto;
 import lt.ktu.ageofwar.common.Team;
 
 /** Abstract Factory - AbstractProduct of {@link TeamFactory}. Concrete kinds: {@link BlueCastle}, {@link RedCastle}. */
-public abstract class Castle {
+public abstract class Castle implements MapObject {
     private final Team team;
     private int hp;
 
@@ -36,5 +36,10 @@ public abstract class Castle {
 
     public boolean isDestroyed() {
         return hp <= 0;
+    }
+
+    @Override
+    public void accept(GameObjectVisitor visitor) {
+        visitor.visitCastle(this);
     }
 }

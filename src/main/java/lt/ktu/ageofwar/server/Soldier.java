@@ -4,7 +4,7 @@ import lt.ktu.ageofwar.common.SoldierType;
 import lt.ktu.ageofwar.common.Team;
 
 /** Product of {@link SoldierFactory}. Concrete kinds: {@link Infantry}, {@link Archer}, {@link Knight}. */
-public abstract class Soldier {
+public abstract class Soldier implements MapObject {
     private final int id;
     private final Team team;
     private final SoldierType type;
@@ -98,5 +98,11 @@ public abstract class Soldier {
     @Override
     public String toString() {
         return getClass().getSimpleName() + "#" + id + "(" + team + ", hp=" + hp + ")";
+    }
+
+    /** Visitor: every soldier kind (and every decorated soldier) is visited as a soldier. */
+    @Override
+    public void accept(GameObjectVisitor visitor) {
+        visitor.visitSoldier(this);
     }
 }
