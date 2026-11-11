@@ -149,14 +149,23 @@ public class Game {
 
     /** R25: the tower disappears and half of its price is returned. */
     public synchronized boolean sellTower(Team team, int towerId) {
+        return sellTowerForCommand(team, towerId) != null;
+    }
+
+    /**
+     * Sells the tower and returns its sealed snapshot (Memento), taken just before it was removed,
+     * so the command can undo the sale later. Returns null if the tower could not be sold.
+     */
+    synchronized Tower.Memento sellTowerForCommand(Team team, int towerId) {
         Tower tower = findTower(team, towerId);
-        if (!state.allowsPlayerActions() ||tower == null) {
-            return false;
+        if (!state.allowsPlayerActions() || tower == null) {
+            return null;
         }
+        Tower.Memento snapshot = tower.save();
         towers.remove(tower);
         players.get(team).earn(tower.getType().cost * TOWER_SELL_REFUND);
         GameLogger.getInstance().log(team + " sold tower #" + towerId);
-        return true;
+        return snapshot;
     }
 
     public synchronized boolean undoBuildTower(Team team, int towerId) {
@@ -169,19 +178,26 @@ public class Game {
         return true;
     }
 
-    public synchronized boolean undoSellTower(Team team, int towerId, TowerType type,
-                                               double x, double y, TargetingType targeting) {
-        if (type == null || targeting == null || findTower(team, towerId) != null) {
+    /**
+     * Brings a sold tower back from its memento. {@code Game} cannot read the memento either -
+     * only {@link Tower#restore} can - so it checks the rebuilt tower before putting it on the map.
+     * The player pays back the refund they got for selling it.
+     */
+    public synchronized boolean undoSellTower(Team team, Tower.Memento memento) {
+        if (memento == null) {
             return false;
         }
-        double refund = type.cost * TOWER_SELL_REFUND;
-        if (!canPlaceTower(team, x, y, refund)) {
+        Tower tower = Tower.restore(memento);
+        if (tower.getTeam() != team || findTower(team, tower.getId()) != null) {
+            return false;
+        }
+        double refund = tower.getType().cost * TOWER_SELL_REFUND;
+        if (!canPlaceTower(team, tower.getX(), tower.getY(), refund)) {
             return false;
         }
         players.get(team).spend(refund);
-        Tower tower = towerDirector.construct(createTowerBuilder(type), towerId, team, x, y);
-        tower.setTargeting(createStrategy(targeting));
         towers.add(tower);
+        GameLogger.getInstance().log(team + " restored tower #" + tower.getId() + " from its memento");
         return true;
     }
 

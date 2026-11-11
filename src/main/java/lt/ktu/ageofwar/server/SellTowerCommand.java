@@ -1,15 +1,15 @@
 package lt.ktu.ageofwar.server;
 
 import lt.ktu.ageofwar.common.Team;
-import lt.ktu.ageofwar.common.TargetingType;
-import lt.ktu.ageofwar.common.TowerType;
 
+/**
+ * Command for selling a tower. For Undo it is the Memento pattern's Caretaker:
+ * it keeps the sold tower's sealed {@link Tower.Memento} and hands it back to the game,
+ * without being able to read or change anything inside it.
+ */
 public final class SellTowerCommand implements ICommand {
     private final int towerId;
-    private TowerType soldTowerType;
-    private double soldX;
-    private double soldY;
-    private TargetingType soldTargeting;
+    private Tower.Memento soldTower;
 
     public SellTowerCommand(int towerId) {
         this.towerId = towerId;
@@ -17,15 +17,8 @@ public final class SellTowerCommand implements ICommand {
 
     @Override
     public boolean execute(Game game, Team team) {
-        Tower tower = game.findTowerForCommand(team, towerId);
-        if (tower == null || !game.sellTower(team, towerId)) {
-            return false;
-        }
-        soldTowerType = tower.getType();
-        soldX = tower.getX();
-        soldY = tower.getY();
-        soldTargeting = tower.getTargeting().getType();
-        return true;
+        soldTower = game.sellTowerForCommand(team, towerId);
+        return soldTower != null;
     }
 
     @Override
@@ -35,6 +28,6 @@ public final class SellTowerCommand implements ICommand {
 
     @Override
     public boolean undo(Game game, Team team) {
-        return game.undoSellTower(team, towerId, soldTowerType, soldX, soldY, soldTargeting);
+        return game.undoSellTower(team, soldTower);
     }
 }
