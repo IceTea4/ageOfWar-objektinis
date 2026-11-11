@@ -1,5 +1,5 @@
 package lt.ktu.ageofwar.common;
 
 public enum GamePhase {
-    WAITING, RUNNING, OVER
+    WAITING, COUNTDOWN, RUNNING, OVER
 }

@@ -278,6 +278,8 @@ public class GamePanel extends JPanel {
             drawCenteredText(g2, model.info);
         } else if (state == null || state.phase == GamePhase.WAITING) {
             drawCenteredText(g2, "Waiting for the second player...");
+        } else if (state.phase == GamePhase.COUNTDOWN) {
+            drawCenteredText(g2, "Starting in " + state.countdown + "...");
         } else if (state.phase == GamePhase.OVER) {
             String text = "DRAW".equals(state.winner) ? "Draw!"
                     : me != null && me.name().equals(state.winner) ? "You win!" : "You lose!";

@@ -71,7 +71,8 @@ public class GameServer extends WebSocketServer {
             return;
         }
         GameLogger.getInstance().log(team + " left");
-        if (game.getPhase() == GamePhase.RUNNING) { // R4
+        GamePhase phase = game.getPhase();
+        if (phase == GamePhase.COUNTDOWN || phase == GamePhase.RUNNING) { // R4
             admin.abortGame();
             broadcast(codec.writeMessage(ServerMessage.info("Opponent disconnected - game over")), players.keySet());
         }
