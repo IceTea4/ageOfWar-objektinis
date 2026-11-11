@@ -31,12 +31,13 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | Abstract Factory | `TeamFactory` → `BlueTeamFactory`, `RedTeamFactory`; products `Player`, `Castle`, `Territory` → `Blue*` / `Red*` |
 | Decorator | `SoldierDecorator` → `ShieldedSoldier` → `StrongSoldier` → `FastSoldier`, decorating `Knight` through three composable levels without adding a new `SoldierType` |
 | Strategy | `TargetingStrategy` → `Nearest/Weakest/Strongest/FirstTargetStrategy`, context `Tower` |
-| Builder | `TowerBuilder` → `ArrowTowerBuilder`, `CannonTowerBuilder`; director `TowerDirector`; product `Tower` |
-| Prototype | `Tower.shallowCopy(int)`, `Tower.deepCopy(int)`; mutable position stored in `PathPoint`; copying requested through `CopyTowerCommand` |
+| Builder | `TowerBuilder` → `ArrowTowerBuilder`, `CannonTowerBuilder`; director `TowerDirector`; products `ArrowTower`, `CannonTower` |
+| Prototype | `Tower.shallowCopy(int)`, `Tower.deepCopy(int)` (each tower class makes a copy of itself in `copyWith`); mutable position stored in `PathPoint`; copying requested through `CopyTowerCommand` |
 | Command | `ICommand` → `BuySoldierCommand`, `BuildTowerCommand`, `CopyTowerCommand`, `SellTowerCommand`, `SetTargetingCommand`; invoker `GameFacade` with per-player undo history (buying soldiers is not undoable) |
 | Adapter | Target `GameMessageCodec`; adapter `GameMessageAdapter`; adaptee `GsonMessageSerializer`; client `GameServer` |
 | Bridge | Abstraction `GameObjectView` → `SoldierView`, `TowerView`, `CastleView`; implementation interface `TeamStyle` → `BlueTeamStyle`, `RedTeamStyle` |
 | Chain of Responsibility | Handler `PlacementCheck` → `GameRunningCheck` → `CoordinatesCheck` → `GoldCheck` → `TerritoryCheck` → `RoadDistanceCheck` → `TowerOverlapCheck`; request `PlacementRequest`; client `Game` (building, copying and undoing a sale of a tower). The server log names the check that rejected a placement |
+| Template Method | Abstract class `Tower`, final template method `fire()` (reloaded? → choose target → `hit()` → start reload); final concrete classes `ArrowTower` (hits one soldier) and `CannonTower` (also splashes enemies within 40 px for half damage). The "choose target" step uses the Strategy pattern |
 
 ## Not in the prototype yet
 Tower upgrades, nicer graphics.
