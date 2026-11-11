@@ -11,6 +11,7 @@ import lt.ktu.ageofwar.common.TowerDto;
 import lt.ktu.ageofwar.common.TowerType;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,8 @@ public class Game {
     private final SoldierCreator soldierFactory;
     private final TowerDirector towerDirector;
     private final List<GameListener> listeners = new ArrayList<>();
+    /** Chain of Responsibility: every tower placement must get past all of these checks, in this order. */
+    private final PlacementCheck placementChain = createPlacementChain();
     private GamePhase phase;
     private String winner;
     private int nextSoldierId;
@@ -108,13 +111,10 @@ public class Game {
     }
 
     synchronized int buildTowerForCommand(Team team, TowerType type, double x, double y) {
-        if (phase != GamePhase.RUNNING || type == null) {
+        if (type == null || !canPlaceTower(team, x, y, type.cost)) {
             return -1;
         }
         Player player = players.get(team);
-        if (!player.canAfford(type.cost) || !canPlaceTower(team, x, y)) {
-            return -1;
-        }
         player.spend(type.cost);
         Tower tower = towerDirector.construct(createTowerBuilder(type), nextTowerId++, team, x, y);
         towers.add(tower);
@@ -124,13 +124,10 @@ public class Game {
 
     synchronized int copyTowerForCommand(Team team, int towerId, double x, double y) {
         Tower original = findTower(team, towerId);
-        if (phase != GamePhase.RUNNING || original == null) {
+        if (original == null || !canPlaceTower(team, x, y, original.getType().cost)) {
             return -1;
         }
         Player player = players.get(team);
-        if (!player.canAfford(original.getType().cost) || !canPlaceTower(team, x, y)) {
-            return -1;
-        }
         Tower copy = original.deepCopy(nextTowerId++);
         copy.setPosition(x, y);
         player.spend(copy.getType().cost);
@@ -163,16 +160,14 @@ public class Game {
 
     public synchronized boolean undoSellTower(Team team, int towerId, TowerType type,
                                                double x, double y, TargetingType targeting) {
-        if (phase != GamePhase.RUNNING || type == null || targeting == null
-                || findTower(team, towerId) != null || !canPlaceTower(team, x, y)) {
+        if (type == null || targeting == null || findTower(team, towerId) != null) {
             return false;
         }
         double refund = type.cost * TOWER_SELL_REFUND;
-        Player player = players.get(team);
-        if (!player.canAfford(refund)) {
+        if (!canPlaceTower(team, x, y, refund)) {
             return false;
         }
-        player.spend(refund);
+        players.get(team).spend(refund);
         Tower tower = towerDirector.construct(createTowerBuilder(type), towerId, team, x, y);
         tower.setTargeting(createStrategy(targeting));
         towers.add(tower);
@@ -215,23 +210,22 @@ public class Game {
         };
     }
 
-    private boolean canPlaceTower(Team team, double x, double y) {
-        if (!Double.isFinite(x) || !Double.isFinite(y)) {
-            return false;
-        }
-        GamePath.Projection road = path.project(x, y);
-        if (!territories.get(team).contains(path, road.progress())) {
-            return false;
-        }
-        if (road.distanceFromRoad() < MIN_TOWER_ROAD_DISTANCE || road.distanceFromRoad() > MAX_TOWER_ROAD_DISTANCE) {
-            return false;
-        }
-        for (Tower other : towers) {
-            if (Math.abs(other.getX() - x) < 2 * Tower.RADIUS && Math.abs(other.getY() - y) < 2 * Tower.RADIUS) {
-                return false;
-            }
-        }
-        return true;
+    /** Builds the chain once; adding a new placement rule means adding one more link here. */
+    private static PlacementCheck createPlacementChain() {
+        PlacementCheck first = new GameRunningCheck();
+        first.linkWith(new CoordinatesCheck())
+                .linkWith(new GoldCheck())
+                .linkWith(new TerritoryCheck())
+                .linkWith(new RoadDistanceCheck())
+                .linkWith(new TowerOverlapCheck());
+        return first;
+    }
+
+    /** R12, R13, R21, R22: hands the request to the first check; it travels along the chain until a check rejects it. */
+    private boolean canPlaceTower(Team team, double x, double y, double cost) {
+        PlacementRequest request = new PlacementRequest(team, x, y, cost, phase, players.get(team),
+                territories.get(team), path, Collections.unmodifiableList(towers));
+        return placementChain.check(request);
     }
 
     private Tower findTower(Team team, int towerId) {
