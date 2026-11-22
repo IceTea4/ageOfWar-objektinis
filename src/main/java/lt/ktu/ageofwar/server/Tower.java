@@ -151,7 +151,9 @@ public abstract class Tower implements MapObject {
 
     /**
      * Template method (R23): one shot, always in the same order. It is final so no tower
-     * can change the order - a concrete tower only fills in {@link #hit}.
+     * can change the order - a concrete tower only fills in {@link #hit} (abstract, must be
+     * overridden) and may switch on the optional report step through the
+     * {@link #reportsShots} hook (has a default, may be overridden).
      *
      * @return every soldier damaged by this shot (empty if the tower did not shoot)
      */
@@ -164,6 +166,9 @@ public abstract class Tower implements MapObject {
             return List.of();
         }
         List<Soldier> damaged = hit(target, soldiers);
+        if (reportsShots()) {
+            reportShot(damaged);
+        }
         startReload();
         return damaged;
     }
@@ -174,20 +179,40 @@ public abstract class Tower implements MapObject {
     }
 
     /** Step 2 (same for every tower): filters the enemies in range and lets the current strategy choose one. */
-    public Soldier chooseTarget(List<Soldier> soldiers) {
+    public final Soldier chooseTarget(List<Soldier> soldiers) {
         return targeting.selectTarget(this, enemiesInRange(soldiers));
     }
 
-    /** Step 3 (different for each tower): damages the target and returns every soldier that was damaged. */
+    /** Step 3 - primitive operation (different for each tower): damages the target and returns every soldier that was damaged. */
     protected abstract List<Soldier> hit(Soldier target, List<Soldier> soldiers);
 
-    /** Step 4 (same for every tower). */
+    /**
+     * Hook: should this tower report each shot in the server log? Off by default;
+     * a tower that wants the optional report step overrides it ({@link CannonTower} does).
+     */
+    protected boolean reportsShots() {
+        return false;
+    }
+
+    /** Step 4 - optional, runs only when the {@link #reportsShots} hook says so. */
+    private void reportShot(List<Soldier> damaged) {
+        int killed = 0;
+        for (Soldier s : damaged) {
+            if (!s.isAlive()) {
+                killed++;
+            }
+        }
+        GameLogger.getInstance().log(team + " " + type + " tower #" + id + " hit " + damaged.size()
+                + " soldier(s), killed " + killed);
+    }
+
+    /** Step 5 (same for every tower). */
     private void startReload() {
         reloadTimer = 1.0 / type.fireRate;
     }
 
     /** Living enemy soldiers this tower can reach. */
-    protected List<Soldier> enemiesInRange(List<Soldier> soldiers) {
+    private List<Soldier> enemiesInRange(List<Soldier> soldiers) {
         List<Soldier> inRange = new ArrayList<>();
         for (Soldier s : soldiers) {
             if (s.getTeam() != team && s.isAlive() && inRange(s)) {
