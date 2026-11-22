@@ -42,6 +42,12 @@ public final class CannonTower extends Tower {
         return damaged;
     }
 
+    /** Hook override: a cannon shot can hit several soldiers, so it switches on the optional report step. */
+    @Override
+    protected boolean reportsShots() {
+        return true;
+    }
+
     @Override
     protected Tower copyWith(int newId, PathPoint position) {
         return new CannonTower(newId, getTeam(), position, getTargeting());
