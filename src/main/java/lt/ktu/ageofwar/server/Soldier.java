@@ -103,6 +103,6 @@ public abstract class Soldier implements MapObject {
     /** Visitor: every soldier kind (and every decorated soldier) is visited as a soldier. */
     @Override
     public void accept(GameObjectVisitor visitor) {
-        visitor.visitSoldier(this);
+        visitor.visit(this);
     }
 }

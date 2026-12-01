@@ -27,7 +27,7 @@ public class TeamSummaryVisitor implements GameObjectVisitor {
     }
 
     @Override
-    public void visitSoldier(Soldier soldier) {
+    public void visit(Soldier soldier) {
         if (soldier.isAlive()) {
             add(soldiers, soldier.getTeam(), 1);
             add(worth, soldier.getTeam(), soldier.getType().cost);
@@ -35,19 +35,19 @@ public class TeamSummaryVisitor implements GameObjectVisitor {
     }
 
     @Override
-    public void visitArrowTower(ArrowTower tower) {
+    public void visit(ArrowTower tower) {
         add(arrowTowers, tower.getTeam(), 1);
         add(worth, tower.getTeam(), tower.getType().cost);
     }
 
     @Override
-    public void visitCannonTower(CannonTower tower) {
+    public void visit(CannonTower tower) {
         add(cannonTowers, tower.getTeam(), 1);
         add(worth, tower.getTeam(), tower.getType().cost);
     }
 
     @Override
-    public void visitCastle(Castle castle) {
+    public void visit(Castle castle) {
         castleHp.put(castle.getTeam(), Math.max(0, castle.getHp()));
     }
 
