@@ -38,7 +38,7 @@ File → Open → select this folder (it is a Maven project; IntelliJ downloads 
 | Bridge | Abstraction `GameObjectView` → `SoldierView`, `TowerView`, `CastleView`; implementation interface `TeamStyle` → `BlueTeamStyle`, `RedTeamStyle` |
 | Chain of Responsibility | Handler `PlacementCheck` → `GameRunningCheck` → `CoordinatesCheck` → `GoldCheck` → `TerritoryCheck` → `RoadDistanceCheck` → `TowerOverlapCheck`; request `PlacementRequest`; client `Game` (building, copying and undoing a sale of a tower). The server log names the check that rejected a placement. Forwarding by default: the final `PlacementCheck.check()` passes the request on itself, each check only returns its problem from `findProblem()`, so a new check cannot break the chain; reaching the end means every check passed |
 | Template Method | Abstract class `Tower`, final template method `fire()` (reloaded? → choose target → `hit()` → if `reportsShots()` then report shot → start reload); primitive operation `hit()` is abstract, hook `reportsShots()` returns false by default; final concrete classes `ArrowTower` (hits one soldier, keeps the hook off) and `CannonTower` (also splashes enemies within 40 px for half damage, turns the hook on so each shot is logged). The "choose target" step uses the Strategy pattern |
-| State | Interface `GameState` → `WaitingState`, `CountdownState`, `RunningState`, `OverState`; context `Game` hands `start()`, `tick()` and `abort()` to its current state, and the states switch to the next one themselves (diagram below). The server log prints every transition |
+| State | Interface `GameState` → `WaitingState`, `CountdownState`, `RunningState`, `OverState`; context `Game` hands `start()`, `tick()`, `playerJoined()` and `abort()` to its current state, and the states switch to the next one themselves (diagram below). `GameServer` has no state checks of its own: the state decides what a joining player means and whether a leaving player ended a match. The server log prints every transition |
 | Visitor | Visitor `GameObjectVisitor` (`visitSoldier`, `visitArrowTower`, `visitCannonTower`, `visitCastle`) → `SnapshotVisitor` (builds the state sent to players every tick), `SoldierCountVisitor` (100-soldier limit), `TeamSummaryVisitor` (end-of-match summary in the server log); elements implement `MapObject.accept()` (`Soldier`, `ArrowTower`, `CannonTower`, `Castle`); object structure `Game.visitAll()` |
 | Memento | Originator `Tower` (`save()`, `Tower.restore()`); memento `Tower.Memento` (all fields and the constructor are private, so only `Tower` can read or create one); caretaker `SellTowerCommand`, which keeps the sold tower's memento for Undo and brings it back with the same id, position, targeting and reload timer |
 
@@ -53,7 +53,7 @@ stateDiagram-v2
     Running --> Over : tick() - a castle was destroyed
     Running --> Over : abort() - a player left
     Over --> Countdown : start() - rematch
-    Over --> Waiting : reset() - new player joins after the game ended
+    Over --> Waiting : playerJoined() - new player joins after the game ended
 ```
 
 | State | Players can buy / build | Time moves (gold, soldiers, towers) | Shown to players |

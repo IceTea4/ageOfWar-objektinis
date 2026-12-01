@@ -19,7 +19,12 @@ public class GameAdminClient {
         game.start();
     }
 
-    public void abortGame() {
-        game.abort();
+    public void playerJoined() {
+        game.playerJoined();
+    }
+
+    /** @return true if a match that was going on has been ended */
+    public boolean abortGame() {
+        return game.abort();
     }
 }

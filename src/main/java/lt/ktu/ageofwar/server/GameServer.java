@@ -2,7 +2,6 @@ package lt.ktu.ageofwar.server;
 
 import com.google.gson.JsonSyntaxException;
 import lt.ktu.ageofwar.common.ClientCommand;
-import lt.ktu.ageofwar.common.GamePhase;
 import lt.ktu.ageofwar.common.MapDto;
 import lt.ktu.ageofwar.common.ServerMessage;
 import lt.ktu.ageofwar.common.Team;
@@ -50,9 +49,7 @@ public class GameServer extends WebSocketServer {
             conn.close();
             return;
         }
-        if (game.getPhase() == GamePhase.OVER) {
-            admin.resetGame();
-        }
+        admin.playerJoined(); // the current state decides what a new player means
         Team team = players.containsValue(Team.BLUE) ? Team.RED : Team.BLUE;
         players.put(conn, team);
         conn.send(codec.writeMessage(ServerMessage.welcome(team, map)));
@@ -71,9 +68,7 @@ public class GameServer extends WebSocketServer {
             return;
         }
         GameLogger.getInstance().log(team + " left");
-        GamePhase phase = game.getPhase();
-        if (phase == GamePhase.COUNTDOWN || phase == GamePhase.RUNNING) { // R4
-            admin.abortGame();
+        if (admin.abortGame()) { // R4: the current state decides whether a match was ended
             broadcast(codec.writeMessage(ServerMessage.info("Opponent disconnected - game over")), players.keySet());
         }
     }

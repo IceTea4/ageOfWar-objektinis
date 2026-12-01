@@ -26,7 +26,13 @@ public class WaitingState implements GameState {
     }
 
     @Override
-    public void abort(Game game) {
+    public void playerJoined(Game game) {
+        // Already waiting for players.
+    }
+
+    @Override
+    public boolean abort(Game game) {
         // No match is going on, so there is nothing to end.
+        return false;
     }
 }
