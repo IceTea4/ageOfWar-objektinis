@@ -12,24 +12,24 @@ public class SoldierCountVisitor implements GameObjectVisitor {
     }
 
     @Override
-    public void visitSoldier(Soldier soldier) {
+    public void visit(Soldier soldier) {
         if (soldier.getTeam() == team) {
             count++;
         }
     }
 
     @Override
-    public void visitArrowTower(ArrowTower tower) {
+    public void visit(ArrowTower tower) {
         // Towers are not soldiers.
     }
 
     @Override
-    public void visitCannonTower(CannonTower tower) {
+    public void visit(CannonTower tower) {
         // Towers are not soldiers.
     }
 
     @Override
-    public void visitCastle(Castle castle) {
+    public void visit(Castle castle) {
         // Castles are not soldiers.
     }
 

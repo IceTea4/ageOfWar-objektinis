@@ -55,6 +55,6 @@ public final class CannonTower extends Tower {
 
     @Override
     public void accept(GameObjectVisitor visitor) {
-        visitor.visitCannonTower(this);
+        visitor.visit(this);
     }
 }

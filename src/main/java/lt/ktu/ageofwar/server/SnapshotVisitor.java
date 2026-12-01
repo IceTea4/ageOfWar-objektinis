@@ -13,7 +13,7 @@ public class SnapshotVisitor implements GameObjectVisitor {
     }
 
     @Override
-    public void visitSoldier(Soldier soldier) {
+    public void visit(Soldier soldier) {
         SoldierDto sd = new SoldierDto();
         sd.id = soldier.getId();
         sd.team = soldier.getTeam();
@@ -26,17 +26,17 @@ public class SnapshotVisitor implements GameObjectVisitor {
     }
 
     @Override
-    public void visitArrowTower(ArrowTower tower) {
+    public void visit(ArrowTower tower) {
         addTower(tower);
     }
 
     @Override
-    public void visitCannonTower(CannonTower tower) {
+    public void visit(CannonTower tower) {
         addTower(tower);
     }
 
     @Override
-    public void visitCastle(Castle castle) {
+    public void visit(Castle castle) {
         castle.writeTo(dto);
     }
 

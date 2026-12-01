@@ -40,6 +40,6 @@ public abstract class Castle implements MapObject {
 
     @Override
     public void accept(GameObjectVisitor visitor) {
-        visitor.visitCastle(this);
+        visitor.visit(this);
     }
 }

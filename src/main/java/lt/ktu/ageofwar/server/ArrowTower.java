@@ -29,6 +29,6 @@ public final class ArrowTower extends Tower {
 
     @Override
     public void accept(GameObjectVisitor visitor) {
-        visitor.visitArrowTower(this);
+        visitor.visit(this);
     }
 }
