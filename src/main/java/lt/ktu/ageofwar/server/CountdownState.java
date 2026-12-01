@@ -33,8 +33,14 @@ public class CountdownState implements GameState {
     }
 
     @Override
-    public void abort(Game game) {
+    public void playerJoined(Game game) {
+        // Both players are already in.
+    }
+
+    @Override
+    public boolean abort(Game game) {
         game.changeState(new OverState());
+        return true;
     }
 
     @Override

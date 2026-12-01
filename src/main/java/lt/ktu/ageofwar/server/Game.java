@@ -72,9 +72,18 @@ public class Game {
         state.start(this);
     }
 
-    /** A player left (R4); what happens depends on the current state. */
-    public synchronized void abort() {
-        state.abort(this);
+    /** A player connected; what happens depends on the current state. */
+    public synchronized void playerJoined() {
+        state.playerJoined(this);
+    }
+
+    /**
+     * A player left (R4); what happens depends on the current state.
+     *
+     * @return true if this ended a match that was going on
+     */
+    public synchronized boolean abort() {
+        return state.abort(this);
     }
 
     /** Called only by the states: switches to the next state. */

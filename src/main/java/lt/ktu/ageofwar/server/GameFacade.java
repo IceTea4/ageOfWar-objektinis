@@ -41,8 +41,12 @@ public class GameFacade {
         clearHistory();
     }
 
-    public void abort() {
-        game.abort();
+    public void playerJoined() {
+        game.playerJoined();
+    }
+
+    public boolean abort() {
+        return game.abort();
     }
 
     public void addListener(GameListener listener) {

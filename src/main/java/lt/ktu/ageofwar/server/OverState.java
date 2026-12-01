@@ -27,7 +27,14 @@ public class OverState implements GameState {
     }
 
     @Override
-    public void abort(Game game) {
+    public void playerJoined(Game game) {
+        // Someone new arrives after the match ended: clear the old match and wait for the second player.
+        game.reset();
+    }
+
+    @Override
+    public boolean abort(Game game) {
         // Already over.
+        return false;
     }
 }

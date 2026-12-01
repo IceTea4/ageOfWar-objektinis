@@ -10,7 +10,7 @@ import lt.ktu.ageofwar.common.GamePhase;
  *   Waiting --start--> Countdown --3 s--> Running --castle destroyed--> Over --start--> Countdown
  *                          |                  |
  *                          +------abort-------+-------------------------> Over
- *   reset() from any state --> Waiting
+ *   Over --player joined--> Waiting;  reset() from any state --> Waiting
  * </pre>
  */
 public interface GameState {
@@ -26,8 +26,15 @@ public interface GameState {
     /** Called by the server game loop {@link GameServer#TICKS_PER_SECOND} times per second. */
     void tick(Game game, double dt);
 
-    /** A player left. */
-    void abort(Game game);
+    /** A player connected to the server. */
+    void playerJoined(Game game);
+
+    /**
+     * A player left.
+     *
+     * @return true if this ended a match that was going on, so the other player must be told
+     */
+    boolean abort(Game game);
 
     /** Whole seconds left before the match starts; only the countdown has any. */
     default int secondsUntilStart() {
