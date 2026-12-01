@@ -78,48 +78,58 @@ public abstract class Tower implements MapObject {
      * (used before the tower is sold, so Undo can bring it back exactly as it was).
      */
     public Memento save() {
-        return new Memento(id, team, type, position.x, position.y, targeting, reloadTimer);
+        return new Snapshot(id, team, type, position.x, position.y, targeting, reloadTimer);
     }
 
-    /** Memento - Originator: rebuilds a tower from a memento. Only {@code Tower} can read what is inside. */
+    /**
+     * Memento - Originator: rebuilds a tower from a memento. Only {@code Tower} can see the memento
+     * through its wide interface; the cast is always safe because {@link Memento} is sealed.
+     */
     public static Tower restore(Memento memento) {
-        Tower tower = switch (memento.type) {
-            case ARROW -> new ArrowTower(memento.id, memento.team, memento.x, memento.y, memento.targeting);
-            case CANNON -> new CannonTower(memento.id, memento.team, memento.x, memento.y, memento.targeting);
+        WideMemento state = (WideMemento) memento;
+        Tower tower = switch (state.type()) {
+            case ARROW -> new ArrowTower(state.id(), state.team(), state.x(), state.y(), state.targeting());
+            case CANNON -> new CannonTower(state.id(), state.team(), state.x(), state.y(), state.targeting());
         };
-        tower.reloadTimer = memento.reloadTimer;
+        tower.reloadTimer = state.reloadTimer();
         return tower;
     }
 
     /**
-     * Memento: a sealed, unchangeable snapshot of one tower.
-     * <p>
-     * Secure: every field and the constructor are private. Java lets the enclosing class
-     * {@code Tower} read them, but no other class can - a caretaker such as
-     * {@link SellTowerCommand} can only hold the memento and hand it back, never look inside
-     * or change it. The fields are copies of plain values (not the tower's own
-     * {@link PathPoint}), so moving the live tower later cannot change the snapshot.
+     * Memento - narrow interface: what a caretaker such as {@link SellTowerCommand} sees.
+     * It has no methods, so a caretaker can only hold the memento and pass it back, never read
+     * or change it. It is sealed: no class outside {@code Tower} can pretend to be a tower memento.
      */
-    public static final class Memento {
-        private final int id;
-        private final Team team;
-        private final TowerType type;
-        private final double x;
-        private final double y;
-        private final TargetingStrategy targeting;
-        private final double reloadTimer;
+    public sealed interface Memento permits WideMemento {
+    }
 
-        private Memento(int id, Team team, TowerType type, double x, double y,
-                        TargetingStrategy targeting, double reloadTimer) {
-            this.id = id;
-            this.team = team;
-            this.type = type;
-            this.x = x;
-            this.y = y;
-            this.targeting = targeting;
-            this.reloadTimer = reloadTimer;
-        }
+    /**
+     * Memento - wide interface: everything needed to restore a tower. It is private, so only
+     * the originator ({@code Tower}) can use it.
+     */
+    private sealed interface WideMemento extends Memento permits Snapshot {
+        int id();
 
+        Team team();
+
+        TowerType type();
+
+        double x();
+
+        double y();
+
+        TargetingStrategy targeting();
+
+        double reloadTimer();
+    }
+
+    /**
+     * Memento: an unchangeable snapshot of one tower. Private, so no other class can create one.
+     * The values are plain copies (not the tower's own {@link PathPoint}), so moving the live
+     * tower later cannot change the snapshot.
+     */
+    private record Snapshot(int id, Team team, TowerType type, double x, double y,
+                            TargetingStrategy targeting, double reloadTimer) implements WideMemento {
         /** Hides the contents, so not even a log line can reveal them. */
         @Override
         public String toString() {
