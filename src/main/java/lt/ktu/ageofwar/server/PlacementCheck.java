@@ -5,6 +5,10 @@ package lt.ktu.ageofwar.server;
  * Each check either rejects the request or passes it to the next check in the chain;
  * the tower is placed only if the request gets past the last one.
  * {@link Game} only talks to the first check and does not know how many follow.
+ * <p>
+ * Forwarding by default: passing the request on is done here, in {@link #check}, which is final.
+ * A concrete check only says what is wrong ({@link #findProblem}) and cannot forget to call
+ * the next check, so the chain cannot be broken by a new check.
  */
 public abstract class PlacementCheck {
     private PlacementCheck next;
@@ -15,18 +19,22 @@ public abstract class PlacementCheck {
         return next;
     }
 
-    /** @return true if this check and every check after it accept the request */
-    public abstract boolean check(PlacementRequest request);
-
-    /** Hands the request to the next check; reaching the end of the chain means every check passed. */
-    protected boolean checkNext(PlacementRequest request) {
+    /**
+     * Handles the request: rejects it if this check finds a problem, otherwise forwards it to the
+     * next check. Reaching the end of the chain means every check passed (the default receiver accepts).
+     *
+     * @return true if this check and every check after it accept the request
+     */
+    public final boolean check(PlacementRequest request) {
+        String problem = findProblem(request);
+        if (problem != null) {
+            GameLogger.getInstance().log(request.team() + " cannot place a tower: " + problem
+                    + " (" + getClass().getSimpleName() + ")");
+            return false;
+        }
         return next == null || next.check(request);
     }
 
-    /** Stops the request here and logs which check refused it and why. */
-    protected boolean reject(PlacementRequest request, String reason) {
-        GameLogger.getInstance().log(request.team() + " cannot place a tower: " + reason
-                + " (" + getClass().getSimpleName() + ")");
-        return false;
-    }
+    /** @return why this check rejects the request, or null if this check has nothing against it */
+    protected abstract String findProblem(PlacementRequest request);
 }
