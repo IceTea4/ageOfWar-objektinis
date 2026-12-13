@@ -34,5 +34,8 @@ public class ServerMain {
             }
         }
         System.out.println("  localhost:" + port + " (this computer)");
+
+        new ServerConsole(server.getGame(), System.in, System.out).start();
+        System.out.println("Type commands here, or help to see them.");
     }
 }

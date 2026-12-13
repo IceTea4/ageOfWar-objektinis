@@ -56,20 +56,31 @@ public class GameFacade {
         game.addListener(listener);
     }
 
-    public synchronized void handleCommand(Team team, ClientCommand command) {
+    public synchronized boolean handleCommand(Team team, ClientCommand command) {
         if (command != null && ClientCommand.UNDO.equals(command.type)) {
-            undo(team);
-            return;
+            return undo(team);
         }
         ICommand real = ICommand.from(command);
         if (real == null) {
-            return;
+            return false;
         }
         // Proxy
-        ICommand guarded = new CommandAccessProxy(real, commandPolicy);
-        if (guarded.execute(game, team) && guarded.isUndoable()) {
-            commandHistory.get(team).push(guarded);
+        return run(team, new CommandAccessProxy(real, commandPolicy));
+    }
+
+    public synchronized boolean handleConsoleCommand(Team team, ClientCommand command) {
+        ICommand real = ICommand.from(command);
+        return real != null && run(team, real);
+    }
+
+    private boolean run(Team team, ICommand command) {
+        if (!command.execute(game, team)) {
+            return false;
         }
+        if (command.isUndoable()) {
+            commandHistory.get(team).push(command);
+        }
+        return true;
     }
 
     public int getAllowedCommandCount() {
