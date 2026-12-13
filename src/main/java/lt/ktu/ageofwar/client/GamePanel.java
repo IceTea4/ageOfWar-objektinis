@@ -2,6 +2,7 @@ package lt.ktu.ageofwar.client;
 
 import lt.ktu.ageofwar.common.GamePhase;
 import lt.ktu.ageofwar.common.GameStateDto;
+import lt.ktu.ageofwar.common.ObjectCountsDto;
 import lt.ktu.ageofwar.common.MapDto;
 import lt.ktu.ageofwar.common.PathPoint;
 import lt.ktu.ageofwar.common.SoldierDto;
@@ -28,6 +29,9 @@ import java.util.function.Consumer;
 
 /** Draws whatever the latest server state says. Repaints ~60 times per second (R40). */
 public class GamePanel extends JPanel {
+    private static final Font TARGETING_FONT = FontFactory.get(Font.SANS_SERIF, Font.PLAIN, 10);
+    private static final Font HUD_FONT = FontFactory.get(Font.MONOSPACED, Font.BOLD, 16);
+    private static final Font MESSAGE_FONT = FontFactory.get(Font.SANS_SERIF, Font.BOLD, 32);
     private static final Color GRASS = new Color(110, 170, 90);
     private static final Color ROAD = new Color(150, 140, 120);
 
@@ -232,7 +236,7 @@ public class GamePanel extends JPanel {
         }
         towerViews.get(t.team).draw(g2, t.x, t.y, t.type.name().substring(0, 1));
         g2.setColor(Color.BLACK);
-        g2.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
+        g2.setFont(TARGETING_FONT);
         String label = t.targeting.name();
         g2.drawString(label, (int) t.x - g2.getFontMetrics().stringWidth(label) / 2, y + TowerView.SIZE + 11);
     }
@@ -263,12 +267,22 @@ public class GamePanel extends JPanel {
     private void drawHud(Graphics2D g2, GameStateDto state) {
         Team me = model.myTeam;
         g2.setColor(Color.BLACK);
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 16));
+        g2.setFont(HUD_FONT);
         g2.drawString("You are " + me, 10, 20);
         if (state != null) {
             int gold = me == Team.BLUE ? state.blueGold : state.redGold;
             g2.drawString("Gold: " + gold, 10, 40);
             g2.drawString("Blue castle: " + state.blueCastleHp + "   Red castle: " + state.redCastleHp, 10, 60);
+            ObjectCountsDto counts = me == Team.BLUE ? state.blueCounts : state.redCounts;
+            if (me != null && counts != null) {
+                String summary = "Soldiers: " + counts.soldiers + "/" + state.maxSoldiersPerPlayer
+                        + " | Arrow towers: " + counts.arrowTowers
+                        + " | Cannon towers: " + counts.cannonTowers
+                        + " | Castles: " + counts.castles;
+                int textWidth = g2.getFontMetrics().stringWidth(summary);
+                g2.drawString(summary, getWidth() - textWidth - 10,
+                        getHeight() - g2.getFontMetrics().getDescent() - 10);
+            }
         }
         if (placing != null) {
             g2.drawString("Place " + placing + " tower next to the road on your half (right click cancels)", 10, 80);
@@ -288,7 +302,7 @@ public class GamePanel extends JPanel {
     }
 
     private void drawCenteredText(Graphics2D g2, String text) {
-        g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 32));
+        g2.setFont(MESSAGE_FONT);
         int width = g2.getFontMetrics().stringWidth(text);
         int x = (getWidth() - width) / 2;
         int y = getHeight() / 2;

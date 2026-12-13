@@ -1,10 +1,12 @@
 package lt.ktu.ageofwar.client;
 
 import lt.ktu.ageofwar.common.ClientCommand;
+import lt.ktu.ageofwar.common.GameStateDto;
 import lt.ktu.ageofwar.common.Json;
 import lt.ktu.ageofwar.common.ServerMessage;
 import lt.ktu.ageofwar.common.SoldierType;
 import lt.ktu.ageofwar.common.TargetingType;
+import lt.ktu.ageofwar.common.Team;
 import lt.ktu.ageofwar.common.TowerType;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
@@ -55,6 +57,16 @@ public class GameClient extends WebSocketClient {
         if (isOpen()) {
             send(Json.GSON.toJson(ClientCommand.buySoldier(type)));
         }
+    }
+
+    public boolean canAfford(int cost) {
+        GameStateDto state = model.state;
+        Team team = model.myTeam;
+        if (state == null || team == null) {
+            return false;
+        }
+        int gold = team == Team.BLUE ? state.blueGold : state.redGold;
+        return gold >= cost;
     }
 
     /** (x, y) are map coordinates; the server decides whether the spot is allowed (R21). */

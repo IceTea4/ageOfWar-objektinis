@@ -1,6 +1,5 @@
 package lt.ktu.ageofwar.client;
 
-import lt.ktu.ageofwar.common.SoldierType;
 import lt.ktu.ageofwar.common.TargetingType;
 import lt.ktu.ageofwar.common.TowerType;
 
@@ -13,6 +12,8 @@ import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameWindow extends JFrame {
     /** True while the combo box is changed by code, so that no command is sent back to the server. */
@@ -32,10 +33,16 @@ public class GameWindow extends JFrame {
 
         JPanel soldierShop = new JPanel();
         soldierShop.add(new JLabel("Soldiers:"));
-        for (SoldierType type : SoldierType.values()) {
-            JButton button = new JButton(type.name() + " (" + type.cost + "g)");
+        List<JButton> soldierButtons = new ArrayList<>();
+        for (SoldierPurchaseItem item : PurchaseCatalog.items()) {
+            JButton button = new JButton(item.getName() + " (" + item.getCost() + "g)");
+            button.setToolTipText(item.getSoldierCount() + " soldier(s), one purchase every 1 s");
             button.setFocusable(false);
-            button.addActionListener(e -> client.buySoldier(type));
+            button.addActionListener(e -> {
+                soldierButtons.forEach(b -> b.setEnabled(false));
+                item.buy(client, () -> soldierButtons.forEach(b -> b.setEnabled(true)));
+            });
+            soldierButtons.add(button);
             soldierShop.add(button);
         }
 

@@ -16,6 +16,8 @@ public class GameFacade {
     private final GamePath pathSubsystem;
     private final TowerDirector towerSubsystem;
     private final Game game;
+    // one shared access rule, applied to every command of every player
+    private final CommandPolicy commandPolicy = new CommandPolicy();
     private final Map<Team, Deque<ICommand>> commandHistory = new EnumMap<>(Team.class);
 
     public GameFacade(GamePath path) {
@@ -34,6 +36,7 @@ public class GameFacade {
     public synchronized void reset() {
         game.reset();
         clearHistory();
+        commandPolicy.reset();
     }
 
     public synchronized void start() {
@@ -57,14 +60,35 @@ public class GameFacade {
         if (command != null && ClientCommand.UNDO.equals(command.type)) {
             return undo(team);
         }
-        ICommand gameCommand = ICommand.from(command);
-        if (gameCommand == null || !gameCommand.execute(game, team)) {
+        ICommand real = ICommand.from(command);
+        if (real == null) {
             return false;
         }
-        if (gameCommand.isUndoable()) {
-            commandHistory.get(team).push(gameCommand);
+        // Proxy
+        return run(team, new CommandAccessProxy(real, commandPolicy));
+    }
+
+    public synchronized boolean handleConsoleCommand(Team team, ClientCommand command) {
+        ICommand real = ICommand.from(command);
+        return real != null && run(team, real);
+    }
+
+    private boolean run(Team team, ICommand command) {
+        if (!command.execute(game, team)) {
+            return false;
+        }
+        if (command.isUndoable()) {
+            commandHistory.get(team).push(command);
         }
         return true;
+    }
+
+    public int getAllowedCommandCount() {
+        return commandPolicy.getAllowedCount();
+    }
+
+    public int getBlockedCommandCount() {
+        return commandPolicy.getBlockedCount();
     }
 
     public synchronized boolean undo(Team team) {

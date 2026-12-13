@@ -2,6 +2,7 @@ package lt.ktu.ageofwar.server;
 
 import lt.ktu.ageofwar.common.GamePhase;
 import lt.ktu.ageofwar.common.GameStateDto;
+import lt.ktu.ageofwar.common.ObjectCountsDto;
 import lt.ktu.ageofwar.common.PathPoint;
 import lt.ktu.ageofwar.common.SoldierType;
 import lt.ktu.ageofwar.common.TargetingType;
@@ -414,9 +415,9 @@ public class Game {
     }
 
     private int countSoldiers(Team team) {
-        SoldierCountVisitor counter = new SoldierCountVisitor(team);
+        ObjectCountVisitor counter = new ObjectCountVisitor(team);
         visitAll(counter);
-        return counter.getCount();
+        return counter.getSoldierCount();
     }
 
     /** Visitor - ObjectStructure: shows the visitor every castle, tower and soldier on the map. */
@@ -464,6 +465,18 @@ public class Game {
             playerIterator.next().writeTo(dto);
         }
         visitAll(new SnapshotVisitor(dto));
+        dto.maxSoldiersPerPlayer = MAX_SOLDIERS_PER_PLAYER;
+        for (Team team : Team.values()) {
+            ObjectCountVisitor counter = new ObjectCountVisitor(team);
+            visitAll(counter);
+            ObjectCountsDto counts = new ObjectCountsDto(counter.getSoldierCount(),
+                    counter.getArrowTowerCount(), counter.getCannonTowerCount(), counter.getCastleCount());
+            if (team == Team.BLUE) {
+                dto.blueCounts = counts;
+            } else {
+                dto.redCounts = counts;
+            }
+        }
         return dto;
     }
     /** Called by {@link CountdownState} when the match actually begins. */

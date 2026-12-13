@@ -16,7 +16,7 @@ public class ConsoleContext {
     }
 
     public boolean execute(Team team, ClientCommand command) {
-        return game.handleCommand(team, command);
+        return game.handleConsoleCommand(team, command);
     }
 
     public GameStateDto state() {

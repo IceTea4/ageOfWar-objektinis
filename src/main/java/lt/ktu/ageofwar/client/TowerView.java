@@ -6,6 +6,7 @@ import java.awt.Graphics2D;
 
 public class TowerView extends GameObjectView {
     public static final int SIZE = 30;
+    private static final Font LABEL_FONT = FontFactory.get(Font.SANS_SERIF, Font.BOLD, 12);
 
     public TowerView(TeamStyle teamStyle) {
         super(teamStyle);
@@ -20,7 +21,7 @@ public class TowerView extends GameObjectView {
         graphics.setColor(teamStyle.getColor());
         graphics.fillRect(left + 4, top + 4, SIZE - 8, SIZE - 8);
         graphics.setColor(Color.WHITE);
-        graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+        graphics.setFont(LABEL_FONT);
         graphics.drawString(label, left + 11, top + 20);
     }
 }
