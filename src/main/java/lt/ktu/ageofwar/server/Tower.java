@@ -73,18 +73,12 @@ public abstract class Tower implements MapObject {
     /** Each concrete tower creates a copy of its own class. */
     protected abstract Tower copyWith(int newId, PathPoint position);
 
-    /**
-     * Memento - Originator: seals this tower's whole state into a {@link Memento}
-     * (used before the tower is sold, so Undo can bring it back exactly as it was).
-     */
+    
     public Memento save() {
         return new Snapshot(id, team, type, position.x, position.y, targeting, reloadTimer);
     }
 
-    /**
-     * Memento - Originator: rebuilds a tower from a memento. Only {@code Tower} can see the memento
-     * through its wide interface; the cast is always safe because {@link Memento} is sealed.
-     */
+    //Memento - Originator: rebuilds a tower from a memento
     public static Tower restore(Memento memento) {
         WideMemento state = (WideMemento) memento;
         Tower tower = switch (state.type()) {
@@ -95,39 +89,22 @@ public abstract class Tower implements MapObject {
         return tower;
     }
 
-    /**
-     * Memento - narrow interface: what a caretaker such as {@link SellTowerCommand} sees.
-     * It has no methods, so a caretaker can only hold the memento and pass it back, never read
-     * or change it. It is sealed: no class outside {@code Tower} can pretend to be a tower memento.
-     */
+    //Memento - narrow interface
     public sealed interface Memento permits WideMemento {
     }
 
-    /**
-     * Memento - wide interface: everything needed to restore a tower. It is private, so only
-     * the originator ({@code Tower}) can use it.
-     */
+    //Memento - wide interface
     private sealed interface WideMemento extends Memento permits Snapshot {
         int id();
-
         Team team();
-
         TowerType type();
-
         double x();
-
         double y();
-
         TargetingStrategy targeting();
-
         double reloadTimer();
     }
 
-    /**
-     * Memento: an unchangeable snapshot of one tower. Private, so no other class can create one.
-     * The values are plain copies (not the tower's own {@link PathPoint}), so moving the live
-     * tower later cannot change the snapshot.
-     */
+    //Memento: an unchangeable snapshot of one tower
     private record Snapshot(int id, Team team, TowerType type, double x, double y,
                             TargetingStrategy targeting, double reloadTimer) implements WideMemento {
         /** Hides the contents, so not even a log line can reveal them. */
