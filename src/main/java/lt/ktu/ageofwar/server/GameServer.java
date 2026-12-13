@@ -36,6 +36,10 @@ public class GameServer extends WebSocketServer {
         this.game.addListener(new StatsListener());
     }
 
+    public GameFacade getGame() {
+        return game;
+    }
+
     @Override
     public void onStart() {
         setConnectionLostTimeout(2); // detect dropped clients quickly (R4)

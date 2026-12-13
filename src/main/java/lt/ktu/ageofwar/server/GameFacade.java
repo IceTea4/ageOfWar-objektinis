@@ -53,15 +53,18 @@ public class GameFacade {
         game.addListener(listener);
     }
 
-    public synchronized void handleCommand(Team team, ClientCommand command) {
+    public synchronized boolean handleCommand(Team team, ClientCommand command) {
         if (command != null && ClientCommand.UNDO.equals(command.type)) {
-            undo(team);
-            return;
+            return undo(team);
         }
         ICommand gameCommand = ICommand.from(command);
-        if (gameCommand != null && gameCommand.execute(game, team) && gameCommand.isUndoable()) {
+        if (gameCommand == null || !gameCommand.execute(game, team)) {
+            return false;
+        }
+        if (gameCommand.isUndoable()) {
             commandHistory.get(team).push(gameCommand);
         }
+        return true;
     }
 
     public synchronized boolean undo(Team team) {
