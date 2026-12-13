@@ -67,3 +67,32 @@ stateDiagram-v2
 
 ## Not in the prototype yet
 Tower upgrades, nicer graphics.
+
+## Font Flyweight
+
+`FontFactory` shares immutable `Font` objects by name, style and size. `SoldierView`
+and `TowerView` share the same label font; `GamePanel` reuses targeting, HUD and
+message fonts. Views acquire fonts once during initialization, outside drawing loops.
+Text, coordinates, color and the graphics context remain external state. Previously,
+each of the five drawing locations constructed a fresh font on every call.
+
+Run the standalone benchmark from PowerShell (Java 17):
+
+```powershell
+mvn -q test
+java '-Djava.awt.headless=true' -cp 'target/classes;target/test-classes' lt.ktu.ageofwar.client.FontFlyweightBenchmark
+```
+
+The benchmark uses `BlueTeamStyle` and draws the complete soldier to an offscreen
+image through `GameObjectView.draw()`. It compares `SoldierViewWithoutFlyweight`
+(the original `SoldierView` code from HEAD, copied into test sources) with the actual
+current `SoldierView`, including its shared font. Both draw the same shapes and label.
+It warms both paths once, then measures each once for 100,000 operations.
+There are no assertions, repeated trials or median calculations. This simple
+benchmark gives an approximate comparison; rerunning it can produce different timings.
+
+Allocation is measured using the current thread's JVM allocation counter. It measures
+temporary allocation volume, not live heap size or process memory. Setup and the
+factory's retained fonts/cache are outside the measured interval; the shared version
+still retains those few objects. Timing varies by machine and JVM; these results do
+not establish whole-game FPS improvement. `SoldierType` remains the original enum.

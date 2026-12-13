@@ -28,6 +28,9 @@ import java.util.function.Consumer;
 
 /** Draws whatever the latest server state says. Repaints ~60 times per second (R40). */
 public class GamePanel extends JPanel {
+    private static final Font TARGETING_FONT = FontFactory.get(Font.SANS_SERIF, Font.PLAIN, 10);
+    private static final Font HUD_FONT = FontFactory.get(Font.MONOSPACED, Font.BOLD, 16);
+    private static final Font MESSAGE_FONT = FontFactory.get(Font.SANS_SERIF, Font.BOLD, 32);
     private static final Color GRASS = new Color(110, 170, 90);
     private static final Color ROAD = new Color(150, 140, 120);
 
@@ -232,7 +235,7 @@ public class GamePanel extends JPanel {
         }
         towerViews.get(t.team).draw(g2, t.x, t.y, t.type.name().substring(0, 1));
         g2.setColor(Color.BLACK);
-        g2.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
+        g2.setFont(TARGETING_FONT);
         String label = t.targeting.name();
         g2.drawString(label, (int) t.x - g2.getFontMetrics().stringWidth(label) / 2, y + TowerView.SIZE + 11);
     }
@@ -263,7 +266,7 @@ public class GamePanel extends JPanel {
     private void drawHud(Graphics2D g2, GameStateDto state) {
         Team me = model.myTeam;
         g2.setColor(Color.BLACK);
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 16));
+        g2.setFont(HUD_FONT);
         g2.drawString("You are " + me, 10, 20);
         if (state != null) {
             int gold = me == Team.BLUE ? state.blueGold : state.redGold;
@@ -288,7 +291,7 @@ public class GamePanel extends JPanel {
     }
 
     private void drawCenteredText(Graphics2D g2, String text) {
-        g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 32));
+        g2.setFont(MESSAGE_FONT);
         int width = g2.getFontMetrics().stringWidth(text);
         int x = (getWidth() - width) / 2;
         int y = getHeight() / 2;

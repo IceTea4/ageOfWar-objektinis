@@ -6,6 +6,7 @@ import java.awt.Graphics2D;
 
 public class SoldierView extends GameObjectView {
     public static final int RADIUS = 10;
+    private static final Font LABEL_FONT = FontFactory.get(Font.SANS_SERIF, Font.BOLD, 12);
 
     public SoldierView(TeamStyle teamStyle) {
         super(teamStyle);
@@ -20,7 +21,7 @@ public class SoldierView extends GameObjectView {
         graphics.setColor(teamStyle.getOutlineColor());
         graphics.drawOval(centerX - RADIUS, centerY - RADIUS, RADIUS * 2, RADIUS * 2);
         graphics.setColor(Color.WHITE);
-        graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+        graphics.setFont(LABEL_FONT);
         graphics.drawString(label, centerX - 4, centerY + 5);
     }
 }
