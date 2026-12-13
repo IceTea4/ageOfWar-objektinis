@@ -18,15 +18,25 @@ public final class CommandPolicy {
     // 50 ms - one command per tick
     public static final long MIN_INTERVAL_NANOS = 50_000_000L;
 
+    private final long minIntervalNanos;
     private final Map<Team, Long> lastAllowedAt = new EnumMap<>(Team.class);
     private int allowed;
     private int blocked;
+
+    public CommandPolicy() {
+        this(MIN_INTERVAL_NANOS);
+    }
+
+    // Package-private: ProxyBenchmark passes 0 to switch the limit off and measure the proxy itself
+    CommandPolicy(long minIntervalNanos) {
+        this.minIntervalNanos = minIntervalNanos;
+    }
 
     //Lets the command through if the team's previous one is old enough
     public synchronized boolean allows(Team team) {
         long now = System.nanoTime();
         Long last = lastAllowedAt.get(team);
-        if (last != null && now - last < MIN_INTERVAL_NANOS) {
+        if (last != null && now - last < minIntervalNanos) {
             blocked++;
             return false;
         }
