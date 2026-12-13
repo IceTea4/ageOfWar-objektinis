@@ -25,7 +25,6 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
 import java.util.Map;
-import java.util.function.Consumer;
 
 /** Draws whatever the latest server state says. Repaints ~60 times per second (R40). */
 public class GamePanel extends JPanel {
@@ -54,11 +53,12 @@ public class GamePanel extends JPanel {
     private Integer copyingTowerId;
     private Integer selectedTowerId;
     private PathPoint mouse;
-    private Consumer<TowerDto> onTowerSelected = tower -> { };
+    private final ClientMediator mediator;
 
-    public GamePanel(ClientModel model, GameClient client) {
+    public GamePanel(ClientModel model, GameClient client, ClientMediator mediator) {
         this.model = model;
         this.client = client;
+        this.mediator = mediator;
         setPreferredSize(new Dimension(1000, 600));
         setBackground(GRASS);
         MouseAdapter mouseHandler = new MouseAdapter() {
@@ -98,11 +98,6 @@ public class GamePanel extends JPanel {
         selectTower(null);
     }
 
-    /** Called with the newly selected own tower, or null when nothing is selected. */
-    public void setOnTowerSelected(Consumer<TowerDto> listener) {
-        onTowerSelected = listener;
-    }
-
     private void onClick(MouseEvent e) {
         PathPoint at = toMap(e);
         if (at == null) {
@@ -128,7 +123,7 @@ public class GamePanel extends JPanel {
     private void selectTower(TowerDto tower) {
         copyingTowerId = null;
         selectedTowerId = tower == null ? null : tower.id;
-        onTowerSelected.accept(tower);
+        mediator.towerSelected(tower);
     }
 
     private TowerDto ownTowerAt(PathPoint at) {
