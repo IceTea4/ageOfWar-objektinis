@@ -2,6 +2,7 @@ package lt.ktu.ageofwar.client;
 
 import lt.ktu.ageofwar.common.GamePhase;
 import lt.ktu.ageofwar.common.GameStateDto;
+import lt.ktu.ageofwar.common.ObjectCountsDto;
 import lt.ktu.ageofwar.common.MapDto;
 import lt.ktu.ageofwar.common.PathPoint;
 import lt.ktu.ageofwar.common.SoldierDto;
@@ -272,6 +273,16 @@ public class GamePanel extends JPanel {
             int gold = me == Team.BLUE ? state.blueGold : state.redGold;
             g2.drawString("Gold: " + gold, 10, 40);
             g2.drawString("Blue castle: " + state.blueCastleHp + "   Red castle: " + state.redCastleHp, 10, 60);
+            ObjectCountsDto counts = me == Team.BLUE ? state.blueCounts : state.redCounts;
+            if (me != null && counts != null) {
+                String summary = "Soldiers: " + counts.soldiers + "/" + state.maxSoldiersPerPlayer
+                        + " | Arrow towers: " + counts.arrowTowers
+                        + " | Cannon towers: " + counts.cannonTowers
+                        + " | Castles: " + counts.castles;
+                int textWidth = g2.getFontMetrics().stringWidth(summary);
+                g2.drawString(summary, getWidth() - textWidth - 10,
+                        getHeight() - g2.getFontMetrics().getDescent() - 10);
+            }
         }
         if (placing != null) {
             g2.drawString("Place " + placing + " tower next to the road on your half (right click cancels)", 10, 80);

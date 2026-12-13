@@ -8,7 +8,7 @@ package lt.ktu.ageofwar.server;
  * the object's {@code accept} calls {@code visitor.visit(this)}, where {@code this} has the
  * object's own class, so it picks the matching overload; the visitor decides what it does.
  * <p>
- * Concrete visitors: {@link SnapshotVisitor}, {@link SoldierCountVisitor}, {@link TeamSummaryVisitor}.
+ * Concrete visitors: {@link SnapshotVisitor}, {@link ObjectCountVisitor}, {@link TeamSummaryVisitor}.
  */
 public interface GameObjectVisitor {
     void visit(Soldier soldier);

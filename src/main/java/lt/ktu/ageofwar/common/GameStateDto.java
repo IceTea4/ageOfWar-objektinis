@@ -14,6 +14,9 @@ public class GameStateDto {
     public int redGold;
     public int blueCastleHp;
     public int redCastleHp;
+    public int maxSoldiersPerPlayer;
+    public ObjectCountsDto blueCounts;
+    public ObjectCountsDto redCounts;
     public List<SoldierDto> soldiers = new ArrayList<>();
     public List<TowerDto> towers = new ArrayList<>();
 }
