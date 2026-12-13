@@ -4,7 +4,7 @@ import javax.swing.Timer;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Safe Composite: only bundles expose child-management methods. */
+/** Transparent Composite: implements the child-management operations from the component. */
 public final class PurchaseBundle implements SoldierPurchaseItem {
     private final String name;
     private final List<SoldierPurchaseItem> children = new ArrayList<>();
@@ -13,14 +13,17 @@ public final class PurchaseBundle implements SoldierPurchaseItem {
         this.name = name;
     }
 
+    @Override
     public void add(SoldierPurchaseItem child) {
         children.add(child);
     }
 
+    @Override
     public void remove(SoldierPurchaseItem child) {
         children.remove(child);
     }
 
+    @Override
     public SoldierPurchaseItem getChild(int index) {
         return children.get(index);
     }

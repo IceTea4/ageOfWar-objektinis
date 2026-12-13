@@ -26,6 +26,21 @@ public final class SoldierPurchase implements SoldierPurchaseItem {
     }
 
     @Override
+    public void add(SoldierPurchaseItem child) {
+        throw new UnsupportedOperationException("A single soldier purchase cannot have children");
+    }
+
+    @Override
+    public void remove(SoldierPurchaseItem child) {
+        throw new UnsupportedOperationException("A single soldier purchase cannot have children");
+    }
+
+    @Override
+    public SoldierPurchaseItem getChild(int index) {
+        throw new UnsupportedOperationException("A single soldier purchase cannot have children");
+    }
+
+    @Override
     public void buy(GameClient client, Runnable onComplete) {
         client.buySoldier(type);
         onComplete.run();

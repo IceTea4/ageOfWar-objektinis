@@ -13,12 +13,12 @@ public final class PurchaseCatalog {
         SoldierPurchaseItem archer = new SoldierPurchase(SoldierType.ARCHER);
         SoldierPurchaseItem knight = new SoldierPurchase(SoldierType.KNIGHT);
 
-        PurchaseBundle assault = new PurchaseBundle("Assault pack");
+        SoldierPurchaseItem assault = new PurchaseBundle("Assault pack");
         assault.add(infantry);
         assault.add(infantry);
         assault.add(archer);
 
-        PurchaseBundle reinforcement = new PurchaseBundle("Reinforcement pack");
+        SoldierPurchaseItem reinforcement = new PurchaseBundle("Reinforcement pack");
         reinforcement.add(assault);
         reinforcement.add(knight);
 
