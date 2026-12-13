@@ -9,8 +9,8 @@ import lt.ktu.ageofwar.common.Team;
 import lt.ktu.ageofwar.common.TowerType;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,7 +34,8 @@ public class Game {
     private final Map<Team, Castle> castles = new EnumMap<>(Team.class);
     private final Map<Team, Territory> territories = new EnumMap<>(Team.class);
     private final List<Soldier> soldiers = new ArrayList<>();
-    private final List<Tower> towers = new ArrayList<>();
+    /** Towers by id, in the order they were placed. */
+    private final Map<Integer, Tower> towers = new LinkedHashMap<>();
     private final SoldierCreator soldierFactory;
     private final TowerDirector towerDirector;
     private final List<GameListener> listeners = new ArrayList<>();
@@ -137,7 +138,7 @@ public class Game {
         Player player = players.get(team);
         player.spend(type.cost);
         Tower tower = towerDirector.construct(createTowerBuilder(type), nextTowerId++, team, x, y);
-        towers.add(tower);
+        towers.put(tower.getId(), tower);
         GameLogger.getInstance().log(team + " built " + type + " tower #" + tower.getId());
         return tower.getId();
     }
@@ -151,7 +152,7 @@ public class Game {
         Tower copy = original.deepCopy(nextTowerId++);
         copy.setPosition(x, y);
         player.spend(copy.getType().cost);
-        towers.add(copy);
+        towers.put(copy.getId(), copy);
         GameLogger.getInstance().log(team + " copied tower #" + towerId + " as #" + copy.getId());
         return copy.getId();
     }
@@ -171,7 +172,7 @@ public class Game {
             return null;
         }
         Tower.Memento snapshot = tower.save();
-        towers.remove(tower);
+        towers.remove(tower.getId());
         players.get(team).earn(tower.getType().cost * TOWER_SELL_REFUND);
         GameLogger.getInstance().log(team + " sold tower #" + towerId);
         return snapshot;
@@ -182,7 +183,7 @@ public class Game {
         if (!state.allowsPlayerActions() ||tower == null) {
             return false;
         }
-        towers.remove(tower);
+        towers.remove(tower.getId());
         players.get(team).earn(tower.getType().cost * TOWER_SELL_REFUND);
         return true;
     }
@@ -205,7 +206,7 @@ public class Game {
             return false;
         }
         players.get(team).spend(refund);
-        towers.add(tower);
+        towers.put(tower.getId(), tower);
         GameLogger.getInstance().log(team + " restored tower #" + tower.getId() + " from its memento");
         return true;
     }
@@ -260,17 +261,13 @@ public class Game {
     /** R12, R13, R21, R22: hands the request to the first check; it travels along the chain until a check rejects it. */
     private boolean canPlaceTower(Team team, double x, double y, double cost) {
         PlacementRequest request = new PlacementRequest(team, x, y, cost, state.phase(), players.get(team),
-                territories.get(team), path, Collections.unmodifiableList(towers));
+                territories.get(team), path, List.copyOf(towers.values()));
         return placementChain.check(request);
     }
 
     private Tower findTower(Team team, int towerId) {
-        for (Tower tower : towers) {
-            if (tower.getId() == towerId && tower.getTeam() == team) {
-                return tower;
-            }
-        }
-        return null;
+        Tower tower = towers.get(towerId);
+        return tower != null && tower.getTeam() == team ? tower : null;
     }
 
     /** One step of the server game loop; what happens depends on the current state. */
@@ -280,8 +277,9 @@ public class Game {
 
     /** Called only by {@link RunningState}: gold, soldiers and towers move on by dt seconds. */
     void simulate(double dt) {
-        for (Player player : players.values()) {
-            player.earn(GOLD_PER_SECOND * dt);
+        GameIterator<Player> playerIterator = createPlayerIterator();
+        while (playerIterator.hasNext()) {
+            playerIterator.next().earn(GOLD_PER_SECOND * dt);
         }
         updateSoldiers(dt);
         for (Soldier soldier : soldiers) {
@@ -346,7 +344,9 @@ public class Game {
 
     /** R23: every tower shoots the enemy picked by its targeting strategy (a cannon can hit several). */
     private void updateTowers(double dt) {
-        for (Tower tower : towers) {
+        GameIterator<Tower> towerIterator = createTowerIterator();
+        while (towerIterator.hasNext()) {
+            Tower tower = towerIterator.next();
             tower.reload(dt);
             for (Soldier hit : tower.fire(soldiers)) {
                 if (!hit.isAlive()) {
@@ -366,8 +366,10 @@ public class Game {
 
     private Soldier frontSoldier(Team team) {
         Soldier front = null;
-        for (Soldier s : soldiers) {
-            if (s.getTeam() == team && s.isAlive() && (front == null || s.isAheadOf(front))) {
+        GameIterator<Soldier> teamSoldiers = createSoldierIterator(team, true);
+        while (teamSoldiers.hasNext()) {
+            Soldier s = teamSoldiers.next();
+            if (front == null || s.isAheadOf(front)) {
                 front = s;
             }
         }
@@ -376,13 +378,39 @@ public class Game {
 
     private Soldier allyAhead(Soldier soldier) {
         Soldier closest = null;
-        for (Soldier s : soldiers) {
-            if (s != soldier && s.getTeam() == soldier.getTeam() && s.isAlive() && s.isAheadOf(soldier)
-                    && (closest == null || closest.isAheadOf(s))) {
+        GameIterator<Soldier> allies = createSoldierIterator(soldier.getTeam(), true);
+        while (allies.hasNext()) {
+            Soldier s = allies.next();
+            if (s != soldier && s.isAheadOf(soldier) && (closest == null || closest.isAheadOf(s))) {
                 closest = s;
             }
         }
         return closest;
+    }
+
+    /**
+     * Iterator - factory method of the aggregate: walks the soldiers' list.
+     *
+     * @param team      only this team's soldiers, or null for both teams
+     * @param onlyAlive skip soldiers that died this tick but are not removed yet
+     */
+    GameIterator<Soldier> createSoldierIterator(Team team, boolean onlyAlive) {
+        return new SoldierIterator(soldiers, team, onlyAlive);
+    }
+
+    /** Iterator - factory method of the aggregate: walks the towers' map, in the order they were placed. */
+    GameIterator<Tower> createTowerIterator() {
+        return new TowerIterator(towers);
+    }
+
+    /** Iterator - factory method of the aggregate: walks the players' map, BLUE first. */
+    GameIterator<Player> createPlayerIterator() {
+        return new TeamMapIterator<>(players);
+    }
+
+    /** Iterator - factory method of the aggregate: walks the castles' map, BLUE first. */
+    GameIterator<Castle> createCastleIterator() {
+        return new TeamMapIterator<>(castles);
     }
 
     private int countSoldiers(Team team) {
@@ -393,14 +421,17 @@ public class Game {
 
     /** Visitor - ObjectStructure: shows the visitor every castle, tower and soldier on the map. */
     public synchronized void visitAll(GameObjectVisitor visitor) {
-        for (Team team : Team.values()) {
-            castles.get(team).accept(visitor);
+        GameIterator<Castle> castleIterator = createCastleIterator();
+        while (castleIterator.hasNext()) {
+            castleIterator.next().accept(visitor);
         }
-        for (Tower tower : towers) {
-            tower.accept(visitor);
+        GameIterator<Tower> towerIterator = createTowerIterator();
+        while (towerIterator.hasNext()) {
+            towerIterator.next().accept(visitor);
         }
-        for (Soldier soldier : soldiers) {
-            soldier.accept(visitor);
+        GameIterator<Soldier> soldierIterator = createSoldierIterator(null, false);
+        while (soldierIterator.hasNext()) {
+            soldierIterator.next().accept(visitor);
         }
     }
 
@@ -428,8 +459,9 @@ public class Game {
         dto.phase = state.phase();
         dto.countdown = state.secondsUntilStart();
         dto.winner = winner;
-        for (Team team : Team.values()) {
-            players.get(team).writeTo(dto);
+        GameIterator<Player> playerIterator = createPlayerIterator();
+        while (playerIterator.hasNext()) {
+            playerIterator.next().writeTo(dto);
         }
         visitAll(new SnapshotVisitor(dto));
         return dto;
